@@ -4,7 +4,7 @@ using Microsoft.Playwright;
 
 namespace AutoClickSelector.Core;
 
-public sealed class BrowserController
+public sealed partial class BrowserController
 {
     private IPlaywright? playwright;
     private IBrowser? browser;
