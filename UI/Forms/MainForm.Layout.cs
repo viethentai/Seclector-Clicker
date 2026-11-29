@@ -278,6 +278,11 @@ public sealed partial class MainForm
         btnRefreshTabs = CreateButton("Quét tab", ButtonVariant.Secondary, BtnRefreshTabs_Click);
         card.AddInline(btnOpenBrowser, btnRefreshTabs);
 
+        btnDisconnectBrowser = CreateButton("Hủy inject", ButtonVariant.Secondary, BtnDisconnectBrowser_Click);
+        card.AddInline(btnDisconnectBrowser);
+        SetToolTip(btnDisconnectBrowser,
+            "Ngắt kết nối điều khiển với trình duyệt. Trình duyệt vẫn mở; muốn điều khiển lại hãy bấm Quét tab.");
+
         SetToolTip(btnOpenBrowser,
             "Mở trình duyệt đã chọn với cổng điều khiển. Nếu đang mở sẵn với cổng đó thì chỉ kết nối lại.");
         SetToolTip(btnRefreshTabs, "Tìm các tab đang mở để chọn tab cần điều khiển.");
@@ -319,15 +324,12 @@ public sealed partial class MainForm
         btnPickElement = CreateButton("Chọn phần tử", ButtonVariant.Secondary, BtnPickElement_Click);
         btnValidateSelector = CreateButton("Kiểm tra", ButtonVariant.Secondary, BtnValidateSelector_Click);
         btnShowVisible = CreateButton("Xem chữ hiển thị", ButtonVariant.Secondary, BtnShowVisible_Click);
-        btnSuggestSelector = CreateButton("Gợi ý", ButtonVariant.Secondary, BtnSuggestSelector_Click);
-        card.AddInline(btnPickElement, btnValidateSelector, btnShowVisible, btnSuggestSelector);
+        card.AddInline(btnPickElement, btnValidateSelector, btnShowVisible);
 
         SetToolTip(btnPickElement,
             "Chuyển sang trình duyệt, bấm vào phần tử cần chọn. Nhấn Esc để hủy.");
         SetToolTip(btnShowVisible,
             "Liệt kê chữ đang hiển thị trong khung nhìn, giúp tìm từ khóa quảng cáo.");
-
-        BuildSuggestionRow(card);
 
         lblSelectorValidation = CreateLabel(string.Empty, UiTheme.Body, UiTheme.TextMuted, 0);
         lblSelectorValidation.Visible = false;

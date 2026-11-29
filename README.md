@@ -14,10 +14,10 @@ theo chu kỳ, hoặc tự chuyển video khi thấy từ khóa quảng cáo.
 - **Nhận diện trình duyệt trên cổng 9222**: ứng dụng kiểm tra trình duyệt đang giữ cổng có khớp lựa chọn
   hay không, để tránh điều khiển nhầm trình duyệt khác. Với **Trình duyệt khác** bước này được bỏ qua.
 - **Trình duyệt**: mở trình duyệt đã chọn với cổng điều khiển, quét và chọn tab đang dùng.
+- **Hủy inject**: ngắt kết nối điều khiển với trình duyệt, trình duyệt vẫn mở. Nếu đang có thao tác chạy,
+  ứng dụng dừng thao tác trước; bấm lại sau khi thao tác dừng.
 - **Selector**: chọn phần tử trực tiếp trên trang (có đánh dấu khi rê chuột, Esc để hủy), kiểm tra
   Selector (số phần tử tìm thấy / đang hiển thị), lưu và xóa Selector theo tên.
-  Bấm **Gợi ý** để lấy các Selector ổn định hơn (ưu tiên `id`, `data-*`, `aria-label`, tên, class) cho phần tử
-  hiện tại. Chỉ gợi ý Selector khớp đúng một phần tử.
 - **Chạy thao tác**: khoảng nghỉ, thời gian chờ Selector hiển thị, bắt đầu/dừng, click một lần, làm mới
   trang, thống kê số lần click, thành công, lỗi và thời gian chạy.
 - **Click khi có từ khóa**: theo dõi chữ đang hiển thị trong khung nhìn (kể cả trong iframe và shadow DOM);
@@ -25,7 +25,8 @@ theo chu kỳ, hoặc tự chuyển video khi thấy từ khóa quảng cáo.
   Từ khóa không phân biệt hoa/thường và dấu tiếng Việt.
 - **Điều khiển video (mục 4)**: xem thanh tiến trình của video đang phát trên tab đã chọn, kéo để tua,
   bấm để tạm dừng/tiếp tục, lùi/tới 10 giây. Bật **Tự click Selector khi hết video** để ứng dụng bấm
-  Selector ở mục 2 khi video kết thúc, chuyển sang video tiếp theo. Nếu bấm thất bại, thử lại sau 5 giây,
+  Selector ở mục 2 khi video kết thúc, chuyển sang video tiếp theo. Tiến trình video chỉ được theo dõi khi bật
+  công tắc này. Nếu bấm thất bại, thử lại sau 5 giây,
   tối đa 3 lần cho mỗi video; sau đó chờ video mới. Trạng thái công tắc được lưu trong `app-settings.json`.
   Chức năng chỉ điều khiển được thẻ `<video>` HTML5 (không hỗ trợ canvas, Flash hay player tự dựng).
 - **Chống click trùng**: bỏ qua lần bấm nếu phần tử vẫn giữ nguyên trạng thái như lần trước.
@@ -54,7 +55,6 @@ Seclector-Clicker/
 ├── Core/
 │   ├── BrowserController.cs         Playwright: quét tab, mở tab, bấm, nhập chữ, đọc chữ
 │   ├── BrowserController.Video.cs   Playwright: đọc tiến trình video, play/pause, tua, bấm Selector khi hết video
-│   ├── BrowserController.Selector.cs Playwright: tạo Selector gợi ý cho phần tử
 │   ├── SelectorClickException.cs    Lỗi bấm Selector kèm lý do đã diễn giải
 │   ├── BrowserLauncher.cs           Tìm, khởi chạy, đóng trình duyệt; nhận diện trình duyệt trên cổng debug
 │   ├── GlobalHotkey.cs              Đăng ký F6/F7/F8 toàn cục
@@ -77,8 +77,7 @@ Seclector-Clicker/
 │   ├── KeywordWatcherService.cs     Vòng lặp theo dõi từ khóa và chuyển video
 │   ├── VideoAutoNextTracker.cs      Quyết định khi nào video đã hết, tránh bấm trùng, thử lại khi lỗi
 │   ├── SelectorDiagnosis.cs         Diễn giải lý do bấm Selector thất bại
-│   ├── SelectorSuggestionRanker.cs  Lọc và xếp hạng Selector gợi ý
-│   ├── VideoMonitorService.cs       Vòng lặp duy nhất theo dõi video, bấm Selector khi hết video, gom mọi lệnh điều khiển video
+│   ├── VideoMonitorService.cs       Vòng lặp duy nhất theo dõi video (chỉ khi bật công tắc), bấm Selector khi hết video, gom mọi lệnh điều khiển video
 │   ├── Localization.cs              Bản dịch Việt → Anh cho giao diện
 │   ├── NotificationService.cs       Thông báo qua khay hệ thống
 │   └── TextFormatter.cs             Định dạng URL, từ khóa, thông báo lỗi
@@ -86,15 +85,15 @@ Seclector-Clicker/
 │   ├── Forms/
 │   │   ├── MainForm.cs              Logic và điều phối sự kiện
 │   │   ├── MainForm.Layout.cs       Dựng bố cục và control
-│   │   ├── MainForm.Video.cs        Mục 4: thanh tiến trình video, nút tua/tạm dừng, tự chuyển video
-│   │   └── MainForm.Suggestions.cs   Mục 2: nút Gợi ý và danh sách Selector gợi ý
+│   │   ├── MainForm.Connection.cs   Mục 1: nút Hủy inject, ngắt kết nối trình duyệt
+│   │   └── MainForm.Video.cs        Mục 4: thanh tiến trình video, nút tua/tạm dừng, tự chuyển video
 │   ├── Controls/                    Control tùy chỉnh (tự vẽ theo bảng màu), gồm VideoProgressBar
 │   ├── Components/                  Thẻ nhóm, điều hướng con lăn
 │   └── Themes/                      Màu sắc, font, theme
 ├── Resources/
 │   └── icon.ico
 ├── tests/
-│   └── AutoClickSelector.Tests/     Unit test (xUnit): nhận diện trình duyệt, tự chuyển video, lý do lỗi, định dạng thời gian, gợi ý Selector
+│   └── AutoClickSelector.Tests/     Unit test (xUnit): nhận diện trình duyệt, tự chuyển video, lý do lỗi, định dạng thời gian
 ├── Program.cs
 ├── Auto Click Selector.csproj
 └── README.md

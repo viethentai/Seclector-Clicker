@@ -141,6 +141,9 @@ public sealed partial class MainForm : Form
     {
         bool idle = !IsBusy;
         bool hasSelector = !string.IsNullOrWhiteSpace(txtSelector.Text);
+
+        if (btnDisconnectBrowser is not null)
+            btnDisconnectBrowser.Enabled = browser.IsBrowserConnected && idle;
         bool canStartNew = !isStarting && !isPickingElement && !isOpeningBrowser && !isScanningTabs && !isSelectingTab;
 
         cmbTabs.Enabled = idle;

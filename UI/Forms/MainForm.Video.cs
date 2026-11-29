@@ -26,7 +26,23 @@ public sealed partial class MainForm
 
     private void BuildVideoSection(SectionCard card)
     {
-        card.AddRow(CreateHint("Video đang phát trên tab đã chọn: xem tiến trình, tua, tạm dừng, tiếp tục"));
+        card.AddRow(CreateHint(
+            "Bật để theo dõi video đang phát trên tab đã chọn và tự chuyển sang video mới khi hết. Tắt thì không đọc tiến trình video."));
+
+        toggleAutoNextVideo = new ToggleSwitch
+        {
+            Text = Localization.T("Tự click Selector khi hết video"),
+            Tag = "Tự click Selector khi hết video",
+            BackColor = UiTheme.Surface
+        };
+        toggleAutoNextVideo.Checked = SettingsStore.Current.AutoNextVideo;
+        toggleAutoNextVideo.CheckedChanged += (_, _) =>
+        {
+            videoMonitor.ResetAutoNext();
+            SaveSettings(settings => settings.AutoNextVideo = toggleAutoNextVideo.Checked);
+            UpdateVideoPanel(null);
+        };
+        card.AddRow(toggleAutoNextVideo);
 
         lblVideoState = CreateLabel(string.Empty, UiTheme.Body, UiTheme.TextMuted, 4);
         card.AddRow(lblVideoState);
@@ -52,20 +68,6 @@ public sealed partial class MainForm
         btnVideoForward = CreateButton($"+{VideoSkipSeconds}s", ButtonVariant.Secondary, BtnVideoForward_Click);
         card.AddInline(btnVideoBack, btnVideoPlayPause, btnVideoForward);
 
-        toggleAutoNextVideo = new ToggleSwitch
-        {
-            Text = Localization.T("Tự click Selector khi hết video"),
-            Tag = "Tự click Selector khi hết video",
-            BackColor = UiTheme.Surface
-        };
-        toggleAutoNextVideo.Checked = SettingsStore.Current.AutoNextVideo;
-        toggleAutoNextVideo.CheckedChanged += (_, _) =>
-        {
-            videoMonitor.ResetAutoNext();
-            SaveSettings(settings => settings.AutoNextVideo = toggleAutoNextVideo.Checked);
-        };
-        card.AddRow(toggleAutoNextVideo);
-
         card.AddRow(CreateHint(
             "Khi video hết, ứng dụng bấm Selector ở mục 2 để sang video mới."), 0);
 
@@ -90,12 +92,22 @@ public sealed partial class MainForm
 
     private void UpdateVideoPanel(VideoPlaybackState? state)
     {
-        bool available = state?.HasDuration == true;
+        bool monitoring = toggleAutoNextVideo.Checked;
+        bool available = monitoring && state?.HasDuration == true;
 
         videoProgress.Enabled = available;
         btnVideoBack.Enabled = available;
         btnVideoForward.Enabled = available;
         btnVideoPlayPause.Enabled = available;
+
+        if (!monitoring)
+        {
+            videoProgress.SetPlayback(0, 0);
+            lblVideoTime.Text = "00:00 / 00:00";
+            SetVideoStateLabel("Bật \"Tự click Selector khi hết video\" để theo dõi tiến trình.", UiTheme.TextMuted);
+            SetPlayPauseText("Tạm dừng");
+            return;
+        }
 
         if (!available || state is null)
         {

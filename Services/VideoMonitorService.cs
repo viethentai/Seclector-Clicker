@@ -114,6 +114,13 @@ public sealed class VideoMonitorService
 
     private async Task TickAsync(CancellationToken token)
     {
+        // Tiến trình video chỉ được theo dõi khi bật "Tự click Selector khi hết video".
+        if (!autoNextEnabled())
+        {
+            Publish(null);
+            return;
+        }
+
         if (isUserDragging())
             return;
 
