@@ -51,4 +51,13 @@ public static class TextFormatter
 
     public static string Seconds(int milliseconds) =>
         (milliseconds / 1000d).ToString("0.#", CultureInfo.CurrentCulture);
+
+    /// <summary>Định dạng mm:ss, hoặc h:mm:ss nếu từ 1 giờ trở lên.</summary>
+    public static string FormatVideoTime(double seconds)
+    {
+        TimeSpan time = TimeSpan.FromSeconds(double.IsFinite(seconds) ? Math.Max(0, seconds) : 0);
+        return time.TotalHours >= 1
+            ? $"{(int)time.TotalHours}:{time.Minutes:00}:{time.Seconds:00}"
+            : $"{time.Minutes:00}:{time.Seconds:00}";
+    }
 }

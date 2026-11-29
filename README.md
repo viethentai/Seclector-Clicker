@@ -23,8 +23,9 @@ theo chu kỳ, hoặc tự chuyển video khi thấy từ khóa quảng cáo.
   Từ khóa không phân biệt hoa/thường và dấu tiếng Việt.
 - **Điều khiển video (mục 4)**: xem thanh tiến trình của video đang phát trên tab đã chọn, kéo để tua,
   bấm để tạm dừng/tiếp tục, lùi/tới 10 giây. Bật **Tự click Selector khi hết video** để ứng dụng bấm
-  Selector ở mục 2 khi video kết thúc, chuyển sang video tiếp theo. Nếu bấm thất bại, thử lại sau 5 giây,
-  tối đa 3 lần cho mỗi video; sau đó chờ video mới. Công tắc này không được lưu khi tắt ứng dụng.
+  Selector ở mục 2 khi video kết thúc, chuyển sang video tiếp theo. Phím tắt khi không đang gõ chữ:
+  Space tạm dừng/tiếp tục, ← và → tua 10 giây. Nếu bấm thất bại, thử lại sau 5 giây,
+  tối đa 3 lần cho mỗi video; sau đó chờ video mới. Trạng thái công tắc được lưu trong `app-settings.json`.
   Chức năng chỉ điều khiển được thẻ `<video>` HTML5 (không hỗ trợ canvas, Flash hay player tự dựng).
 - **Chống click trùng**: bỏ qua lần bấm nếu phần tử vẫn giữ nguyên trạng thái như lần trước.
 - **Tự phục hồi**: mất kết nối thì tự kết nối lại (tối đa 3 lần), mở lại trình duyệt nếu đã tắt, chọn lại
@@ -52,6 +53,7 @@ Seclector-Clicker/
 ├── Core/
 │   ├── BrowserController.cs         Playwright: quét tab, mở tab, bấm, nhập chữ, đọc chữ
 │   ├── BrowserController.Video.cs   Playwright: đọc tiến trình video, play/pause, tua, bấm Selector khi hết video
+│   ├── SelectorClickException.cs    Lỗi bấm Selector kèm lý do đã diễn giải
 │   ├── BrowserLauncher.cs           Tìm, khởi chạy, đóng trình duyệt; nhận diện trình duyệt trên cổng debug
 │   ├── GlobalHotkey.cs              Đăng ký F6/F7/F8 toàn cục
 │   ├── SelectorRepository.cs        Đọc/ghi danh sách Selector đã lưu
@@ -72,6 +74,7 @@ Seclector-Clicker/
 │   ├── AutoClickService.cs          Vòng lặp bấm Selector theo chu kỳ
 │   ├── KeywordWatcherService.cs     Vòng lặp theo dõi từ khóa và chuyển video
 │   ├── VideoAutoNextTracker.cs      Quyết định khi nào video đã hết, tránh bấm trùng, thử lại khi lỗi
+│   ├── SelectorDiagnosis.cs         Diễn giải lý do bấm Selector thất bại
 │   ├── Localization.cs              Bản dịch Việt → Anh cho giao diện
 │   ├── NotificationService.cs       Thông báo qua khay hệ thống
 │   └── TextFormatter.cs             Định dạng URL, từ khóa, thông báo lỗi
@@ -86,7 +89,7 @@ Seclector-Clicker/
 ├── Resources/
 │   └── icon.ico
 ├── tests/
-│   └── AutoClickSelector.Tests/     Unit test (xUnit): nhận diện trình duyệt, logic tự chuyển video
+│   └── AutoClickSelector.Tests/     Unit test (xUnit): nhận diện trình duyệt, tự chuyển video, lý do lỗi, định dạng thời gian
 ├── Program.cs
 ├── Auto Click Selector.csproj
 └── README.md
@@ -181,7 +184,7 @@ với danh sách trống.
 | Không thấy video đang phát trên tab này | Tab đang chọn không có thẻ `<video>` có dữ liệu. Mở trang có video, hoặc chọn lại đúng tab rồi bấm **Quét tab**. Nếu video nằm trong player không dùng thẻ `<video>`, chức năng này không hỗ trợ. |
 | Không điều khiển được video | Trang đang chuyển hướng hoặc trình duyệt chặn tự phát. Bấm **Tiếp tục** lại sau vài giây, hoặc bấm trực tiếp trong trang lần đầu. |
 | Video đã hết nhưng chưa có Selector ở mục 2 để chuyển video | Nhập hoặc chọn Selector ở mục 2 trước khi bật **Tự click Selector khi hết video**. |
-| Không thấy nút Selector khi video hết. Sẽ thử lại tối đa 3 lần cho video này | Selector không khớp nút chuyển video trên trang hiện tại. Dùng **Chọn phần tử** để chọn lại nút, rồi bấm **Kiểm tra**. |
+| Chưa bấm được Selector khi video hết. ... | Dòng sau "Chưa bấm được" nêu lý do cụ thể: không có phần tử khớp (chọn lại Selector), phần tử bị ẩn, bị vô hiệu hóa, hoặc bị lớp phủ che. Xem chi tiết lỗi trong phần cuối dòng. |
 
 ## Lưu ý an toàn
 

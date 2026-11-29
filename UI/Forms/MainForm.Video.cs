@@ -62,14 +62,48 @@ public sealed partial class MainForm
             Tag = "Tự click Selector khi hết video",
             BackColor = UiTheme.Surface
         };
-        toggleAutoNextVideo.CheckedChanged += (_, _) => videoAutoNext.Reset();
+        toggleAutoNextVideo.Checked = SettingsStore.Current.AutoNextVideo;
+        toggleAutoNextVideo.CheckedChanged += (_, _) =>
+        {
+            videoAutoNext.Reset();
+            SaveSettings(settings => settings.AutoNextVideo = toggleAutoNextVideo.Checked);
+        };
         card.AddRow(toggleAutoNextVideo);
 
         card.AddRow(CreateHint(
-            "Khi video hết, ứng dụng bấm Selector ở mục 2 để sang video mới. " +
-            "Nếu không thấy nút Selector, ứng dụng chỉ ghi nhật ký và không bấm lặp lại."), 0);
+            "Phím tắt khi không đang gõ chữ: Space tạm dừng/tiếp tục, ← và → tua 10 giây. " +
+            "Khi video hết, ứng dụng bấm Selector ở mục 2 để sang video mới."), 0);
 
         UpdateVideoPanel(null);
+    }
+
+    private bool TryHandleVideoKey(KeyEventArgs e)
+    {
+        if (e.Modifiers != Keys.None)
+            return false;
+
+        // Không chặn phím khi người dùng đang gõ trong ô nhập, ô số hoặc danh sách chọn.
+        if (ActiveControl is RoundedTextBox or ThemedNumericBox or ThemedComboBox)
+            return false;
+
+        switch (e.KeyCode)
+        {
+            case Keys.Space when btnVideoPlayPause.Enabled:
+                btnVideoPlayPause.PerformClick();
+                break;
+            case Keys.Left when btnVideoBack.Enabled:
+                btnVideoBack.PerformClick();
+                break;
+            case Keys.Right when btnVideoForward.Enabled:
+                btnVideoForward.PerformClick();
+                break;
+            default:
+                return false;
+        }
+
+        e.Handled = true;
+        e.SuppressKeyPress = true;
+        return true;
     }
 
     private void InitializeVideoTimer()
@@ -159,14 +193,6 @@ public sealed partial class MainForm
         btnVideoPlayPause.Text = Localization.T(key);
     }
 
-    private static string FormatVideoTime(double seconds)
-    {
-        TimeSpan time = TimeSpan.FromSeconds(Math.Max(0, seconds));
-        return time.TotalHours >= 1
-            ? $"{(int)time.TotalHours}:{time.Minutes:00}:{time.Seconds:00}"
-            : $"{time.Minutes:00}:{time.Seconds:00}";
-    }
-
     private void BtnVideoPlayPause_Click(object? sender, EventArgs e)
     {
         if (lastVideoState is null)
@@ -238,10 +264,11 @@ public sealed partial class MainForm
             succeeded = true;
             Log(ActivityLevel.Success, Localization.T("Đã bấm Selector khi video hết."));
         }
-        catch (SelectorWaitTimeoutException)
+        catch (SelectorClickException exception)
         {
-            Log(ActivityLevel.Warning, Localization.T(
-                "Không thấy nút Selector khi video hết. Sẽ thử lại tối đa 3 lần cho video này."));
+            Log(ActivityLevel.Warning, Localization.F(
+                "Chưa bấm được Selector khi video hết. {0} Sẽ thử lại tối đa 3 lần cho video này.",
+                exception.Message));
         }
         catch (Exception exception)
         {

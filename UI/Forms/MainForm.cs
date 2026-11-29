@@ -1637,6 +1637,9 @@ public sealed partial class MainForm : Form
 
     private void MainForm_KeyDown(object? sender, KeyEventArgs e)
     {
+        if (TryHandleVideoKey(e))
+            return;
+
         switch (e.KeyCode)
         {
             case Keys.F6 when btnStart.Enabled:
