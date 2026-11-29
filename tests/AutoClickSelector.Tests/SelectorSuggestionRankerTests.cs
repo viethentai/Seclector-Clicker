@@ -16,7 +16,7 @@ public sealed class SelectorSuggestionRankerTests
         {
             C("#next", 1, 0),
             C("button.btn", 4, 4),
-        }, current: "x");
+        }, "x");
 
         Assert.Equal(new[] { "#next" }, result);
     }
@@ -30,7 +30,7 @@ public sealed class SelectorSuggestionRankerTests
             C("button[aria-label=\"Next\"]", 1, 2),
             C("button[data-id=\"x\"]", 1, 1),
             C("#a", 1, 0),
-        }, current: "other");
+        }, "other");
 
         Assert.Equal(new[] { "#a", "button[data-id=\"x\"]", "button[aria-label=\"Next\"]", "button.some-long-class" }, result);
     }
@@ -42,7 +42,7 @@ public sealed class SelectorSuggestionRankerTests
         {
             C("#next", 1, 0),
             C("#other", 1, 0),
-        }, current: "  #next  ");
+        }, "  #next  ");
 
         Assert.Equal(new[] { "#other" }, result);
     }
@@ -54,7 +54,7 @@ public sealed class SelectorSuggestionRankerTests
         {
             C("#same", 1, 3),
             C("#same", 1, 0),
-        }, current: "x");
+        }, "x");
 
         Assert.Single(result);
         Assert.Equal("#same", result[0]);
@@ -68,7 +68,7 @@ public sealed class SelectorSuggestionRankerTests
             C("", 1, 0),
             C("#bad", -1, 0),
             C("#zero", 0, 0),
-        }, current: "x");
+        }, "x");
 
         Assert.Empty(result);
     }
@@ -80,7 +80,7 @@ public sealed class SelectorSuggestionRankerTests
             .Select(i => C($"#id{i}", 1, i % 5))
             .ToArray();
 
-        var result = SelectorSuggestionRanker.Rank(many, current: "x");
+        var result = SelectorSuggestionRanker.Rank(many, "x");
 
         Assert.Equal(SelectorSuggestionRanker.MaxSuggestions, result.Count);
     }
