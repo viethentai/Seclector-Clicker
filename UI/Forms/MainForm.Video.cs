@@ -11,6 +11,7 @@ namespace AutoClickSelector.UI.Forms;
 public sealed partial class MainForm
 {
     private const int VideoSkipSeconds = 10;
+    private static readonly TimeSpan VideoProbeTimeout = TimeSpan.FromSeconds(4);
 
     private readonly System.Windows.Forms.Timer videoTimer = new() { Interval = 1000 };
     private readonly VideoAutoNextTracker videoAutoNext = new();
@@ -94,16 +95,14 @@ public sealed partial class MainForm
         videoPollInFlight = true;
         try
         {
-            VideoPlaybackState? state = await browser.GetVideoStateAsync();
+            VideoPlaybackState? state = await browser.GetVideoStateAsync().WaitAsync(VideoProbeTimeout);
             lastVideoState = state;
             UpdateVideoPanel(state);
 
-            if (toggleAutoNextVideo.Checked &&
-                !videoCommandInFlight &&
-                videoAutoNext.ShouldClick(state, DateTime.UtcNow))
-            {
+            // Luôn gọi ShouldClick để theo dõi sự kiện kết thúc, kể cả khi công tắc đang tắt.
+            bool videoFinished = videoAutoNext.ShouldClick(state, DateTime.UtcNow);
+            if (videoFinished && toggleAutoNextVideo.Checked && !videoCommandInFlight)
                 await ClickSelectorForNextVideoAsync();
-            }
         }
         catch (Exception)
         {
@@ -220,12 +219,11 @@ public sealed partial class MainForm
 
     private async Task ClickSelectorForNextVideoAsync()
     {
-        videoAutoNext.MarkClicked(DateTime.UtcNow);
-
         string selector = txtSelector.Text.Trim();
         if (string.IsNullOrWhiteSpace(selector))
         {
             Log(ActivityLevel.Warning, Localization.T("Video đã hết nhưng chưa có Selector ở mục 2 để chuyển video."));
+            videoAutoNext.MarkAttempt(false, DateTime.UtcNow);
             return;
         }
 
@@ -236,14 +234,14 @@ public sealed partial class MainForm
         await clickGate.WaitAsync();
         try
         {
-            await browser.ClickAsync(selector, timeoutMilliseconds);
+            await browser.ClickVideoSelectorAsync(selector, timeoutMilliseconds);
             succeeded = true;
             Log(ActivityLevel.Success, Localization.T("Đã bấm Selector khi video hết."));
         }
         catch (SelectorWaitTimeoutException)
         {
             Log(ActivityLevel.Warning, Localization.T(
-                "Không thấy nút Selector sau khi video hết. Sẽ không tự bấm lại cho đến khi có video mới."));
+                "Không thấy nút Selector khi video hết. Sẽ thử lại tối đa 3 lần cho video này."));
         }
         catch (Exception exception)
         {
@@ -253,6 +251,7 @@ public sealed partial class MainForm
         {
             clickGate.Release();
             RecordClick(succeeded);
+            videoAutoNext.MarkAttempt(succeeded, DateTime.UtcNow);
         }
     }
 }

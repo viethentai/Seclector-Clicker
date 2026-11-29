@@ -1,94 +1,204 @@
 using AutoClickSelector.Models;
+using AutoClickSelector.Services;
 using Microsoft.Playwright;
 
 namespace AutoClickSelector.Core;
 
 public sealed partial class BrowserController
 {
-    private const string PickVideoScript = """
-        const videos = Array.from(document.querySelectorAll('video'));
-        let best = null;
-        let bestArea = -1;
-        for (const v of videos) {
-          const hasMedia = v.readyState > 0 || !!v.currentSrc || (isFinite(v.duration) && v.duration > 0);
-          if (!hasMedia) continue;
-          const r = v.getBoundingClientRect();
-          const area = r.width * r.height;
-          if (area > bestArea) { best = v; bestArea = area; }
-        }
+    /// <summary>
+    /// Chọn video "đúng" trong một frame: ưu tiên video đang hiển thị, đang trong khung nhìn,
+    /// đang phát, có thời lượng, rồi mới đến diện tích.
+    /// </summary>
+    private const string PickVideoFunction = """
+        const pickVideo = () => {
+          let best = null;
+          let bestScore = -1;
+          for (const v of document.querySelectorAll('video')) {
+            if (!(v.readyState > 0 || v.currentSrc)) continue;
+            const r = v.getBoundingClientRect();
+            const cs = getComputedStyle(v);
+            const visible = r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none';
+            const inView = visible && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+            const playing = !v.paused && !v.ended;
+            const hasDuration = isFinite(v.duration) && v.duration > 0;
+            const score = (visible ? 1e9 : 0) + (inView ? 1e8 : 0) + (playing ? 1e7 : 0) +
+              (hasDuration ? 1e6 : 0) + Math.min(r.width * r.height, 999999);
+            if (score > bestScore) { best = v; bestScore = score; }
+          }
+          return best ? { el: best, score: bestScore } : null;
+        };
         """;
 
-    private const string VideoStateScript =
-        "() => {" + PickVideoScript + @"
-          if (!best) return null;
+    private const string ProbeScript =
+        "() => {" + @"
+          if (!window.__acsHooked) {
+            window.__acsHooked = true;
+            window.__acsEnds = 0;
+            document.addEventListener('ended', (e) => {
+              if (e.target && e.target.tagName === 'VIDEO') window.__acsEnds++;
+            }, true);
+          }
+          " + PickVideoFunction + @"
+          const hit = pickVideo();
+          if (!hit) return null;
+          const v = hit.el;
           return {
-            duration: isFinite(best.duration) ? best.duration : 0,
-            currentTime: best.currentTime || 0,
-            paused: best.paused,
-            ended: best.ended
+            score: hit.score,
+            duration: isFinite(v.duration) ? v.duration : 0,
+            currentTime: v.currentTime || 0,
+            paused: v.paused,
+            ended: v.ended,
+            endCount: window.__acsEnds || 0
           };
         }";
 
     private const string PlayVideoScript =
-        "(play) => {" + PickVideoScript + @"
-          if (!best) return false;
+        "(play) => {" + PickVideoFunction + @"
+          const hit = pickVideo();
+          if (!hit) return false;
+          const v = hit.el;
           if (play) {
-            const p = best.play();
+            const p = v.play();
             if (p && p.catch) p.catch(() => {});
           } else {
-            best.pause();
+            v.pause();
           }
           return true;
         }";
 
     private const string SeekVideoScript =
-        "(seconds) => {" + PickVideoScript + @"
-          if (!best) return false;
-          const max = isFinite(best.duration) && best.duration > 0 ? best.duration : seconds;
-          best.currentTime = Math.max(0, Math.min(seconds, max));
+        "(seconds) => {" + PickVideoFunction + @"
+          const hit = pickVideo();
+          if (!hit) return false;
+          const v = hit.el;
+          const max = isFinite(v.duration) && v.duration > 0 ? v.duration : seconds;
+          v.currentTime = Math.max(0, Math.min(seconds, max));
+          return true;
+        }";
+
+    private const string JsClickScript = @"(selector) => {
+          const el = Array.from(document.querySelectorAll(selector)).find((e) => {
+            const r = e.getBoundingClientRect();
+            const cs = getComputedStyle(e);
+            return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none';
+          });
+          if (!el) return false;
+          el.click();
           return true;
         }";
 
     /// <summary>
-    /// Đọc trạng thái video lớn nhất đang có media trên trang (kể cả trong iframe).
+    /// Đọc trạng thái video "đúng" trên toàn trang (duyệt mọi frame, chọn frame có điểm cao nhất).
     /// Trả về null nếu không có video nào.
     /// </summary>
     public async Task<VideoPlaybackState?> GetVideoStateAsync()
     {
         IPage currentPage = RequireSelectedPage();
 
+        VideoPlaybackState? best = null;
+        IFrame? bestFrame = null;
+
         foreach (IFrame frame in currentPage.Frames)
         {
             try
             {
-                VideoPlaybackState? state = await frame.EvaluateAsync<VideoPlaybackState?>(VideoStateScript);
-                if (state != null)
-                    return state;
+                VideoPlaybackState? state = await frame.EvaluateAsync<VideoPlaybackState?>(ProbeScript);
+                if (state != null && (best == null || state.Score > best.Score))
+                {
+                    best = state;
+                    bestFrame = frame;
+                }
             }
             catch (PlaywrightException)
             {
-                // Frame có thể đã bị gỡ hoặc đang điều hướng; thử frame khác.
+                // Frame có thể đang điều hướng hoặc đã bị gỡ; bỏ qua.
             }
         }
 
-        return null;
+        lastVideoFrame = bestFrame;
+        return best;
     }
 
+    private IFrame? lastVideoFrame;
+
     public Task<bool> SetVideoPlaybackAsync(bool play) =>
-        EvaluateOnVideoAsync(PlayVideoScript, play);
+        RunOnCurrentVideoAsync(PlayVideoScript, play);
 
     public Task<bool> SeekVideoAsync(double seconds) =>
-        EvaluateOnVideoAsync(SeekVideoScript, Math.Max(0, seconds));
+        RunOnCurrentVideoAsync(SeekVideoScript, Math.Max(0, seconds));
 
-    private async Task<bool> EvaluateOnVideoAsync(string script, object argument)
+    private async Task<bool> RunOnCurrentVideoAsync(string script, object argument)
+    {
+        // Luôn chọn lại frame ngay trước khi điều khiển để không tác động nhầm video.
+        await GetVideoStateAsync();
+        IFrame? frame = lastVideoFrame;
+        if (frame == null)
+            return false;
+
+        try
+        {
+            return await frame.EvaluateAsync<bool>(script, argument);
+        }
+        catch (PlaywrightException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Bấm Selector để chuyển video. Dùng locator chỉ lấy phần tử hiển thị, thử lại trong
+    /// thời gian chờ, và nếu Playwright không bấm được thì bấm bằng JavaScript như phương án dự phòng.
+    /// </summary>
+    public async Task ClickVideoSelectorAsync(
+        string selector,
+        int timeoutMilliseconds,
+        CancellationToken cancellationToken = default)
     {
         IPage currentPage = RequireSelectedPage();
 
-        foreach (IFrame frame in currentPage.Frames)
+        if (string.IsNullOrWhiteSpace(selector))
+            throw new ArgumentException(Localization.T("CSS Selector không được để trống."));
+
+        int timeout = Math.Max(500, timeoutMilliseconds);
+        DateTime deadline = DateTime.UtcNow.AddMilliseconds(timeout);
+
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            try
+            {
+                ILocator target = currentPage.Locator(selector)
+                    .Filter(new LocatorFilterOptions { Visible = true })
+                    .First;
+
+                await target.ClickAsync(new LocatorClickOptions { Timeout = 1500 });
+                return;
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+            }
+
+            if (await TryClickWithScriptAsync(currentPage, selector))
+                return;
+
+            if (DateTime.UtcNow >= deadline)
+                break;
+
+            await Task.Delay(250, cancellationToken);
+        }
+
+        throw new SelectorWaitTimeoutException(timeout);
+    }
+
+    private static async Task<bool> TryClickWithScriptAsync(IPage page, string selector)
+    {
+        foreach (IFrame frame in page.Frames)
         {
             try
             {
-                if (await frame.EvaluateAsync<bool>(script, argument))
+                if (await frame.EvaluateAsync<bool>(JsClickScript, selector))
                     return true;
             }
             catch (PlaywrightException)
