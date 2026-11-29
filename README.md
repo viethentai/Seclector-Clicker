@@ -21,6 +21,9 @@ theo chu kỳ, hoặc tự chuyển video khi thấy từ khóa quảng cáo.
 - **Click khi có từ khóa**: theo dõi chữ đang hiển thị trong khung nhìn (kể cả trong iframe và shadow DOM);
   khi thấy từ khóa thì bấm Selector để chuyển video, nếu không thấy nút thì dùng phím mũi tên xuống.
   Từ khóa không phân biệt hoa/thường và dấu tiếng Việt.
+- **Điều khiển video (mục 4)**: xem thanh tiến trình của video đang phát trên tab đã chọn, kéo để tua,
+  bấm để tạm dừng/tiếp tục, lùi/tới 10 giây. Bật **Tự click Selector khi hết video** để ứng dụng bấm
+  Selector ở mục 2 khi video kết thúc, chuyển sang video tiếp theo. Không bấm lặp lại nếu không thấy nút.
 - **Chống click trùng**: bỏ qua lần bấm nếu phần tử vẫn giữ nguyên trạng thái như lần trước.
 - **Tự phục hồi**: mất kết nối thì tự kết nối lại (tối đa 3 lần), mở lại trình duyệt nếu đã tắt, chọn lại
   đúng tab theo URL gần nhất (hoặc mở lại URL đó nếu không còn tab).

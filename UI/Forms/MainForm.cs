@@ -89,6 +89,7 @@ public sealed partial class MainForm : Form
 
         statsTimer.Tick += (_, _) => UpdateStatistics();
         themeTimer.Tick += ThemeTimer_Tick;
+        InitializeVideoTimer();
 
         LoadSavedSelectors();
         SetKeywordState(KeywordState.Off);

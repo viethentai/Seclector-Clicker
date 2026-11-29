@@ -387,6 +387,8 @@ public sealed partial class MainForm
         lblKeywordState = CreateLabel(string.Empty, UiTheme.Body, UiTheme.TextMuted, 6);
         card.AddRow(lblKeywordState);
 
+        BuildVideoSection(card);
+
         card.AddRow(CreateHint(
             "Khi thấy từ khóa trên màn hình, ứng dụng bấm Selector ở mục 2 để chuyển sang video tiếp theo. " +
             "Chỉ tính chữ đang hiển thị trong khung nhìn."), 0);
