@@ -14,6 +14,8 @@ theo chu kỳ, hoặc tự chuyển video khi thấy từ khóa quảng cáo.
 - **Nhận diện trình duyệt trên cổng 9222**: ứng dụng kiểm tra trình duyệt đang giữ cổng có khớp lựa chọn
   hay không, để tránh điều khiển nhầm trình duyệt khác. Với **Trình duyệt khác** bước này được bỏ qua.
 - **Trình duyệt**: mở trình duyệt đã chọn với cổng điều khiển, quét và chọn tab đang dùng.
+- **Hủy inject**: ngắt kết nối điều khiển với trình duyệt, trình duyệt vẫn mở. Nếu đang có thao tác chạy,
+  ứng dụng dừng thao tác trước; bấm lại sau khi thao tác dừng.
 - **Selector**: chọn phần tử trực tiếp trên trang (có đánh dấu khi rê chuột, Esc để hủy), kiểm tra
   Selector (số phần tử tìm thấy / đang hiển thị), lưu và xóa Selector theo tên.
 - **Chạy thao tác**: khoảng nghỉ, thời gian chờ Selector hiển thị, bắt đầu/dừng, click một lần, làm mới
@@ -23,7 +25,10 @@ theo chu kỳ, hoặc tự chuyển video khi thấy từ khóa quảng cáo.
   Từ khóa không phân biệt hoa/thường và dấu tiếng Việt.
 - **Điều khiển video (mục 4)**: xem thanh tiến trình của video đang phát trên tab đã chọn, kéo để tua,
   bấm để tạm dừng/tiếp tục, lùi/tới 10 giây. Bật **Tự click Selector khi hết video** để ứng dụng bấm
-  Selector ở mục 2 khi video kết thúc, chuyển sang video tiếp theo. Không bấm lặp lại nếu không thấy nút.
+  Selector ở mục 2 khi video kết thúc, chuyển sang video tiếp theo. Tiến trình video chỉ được theo dõi khi bật
+  công tắc này. Nếu bấm thất bại, thử lại sau 5 giây,
+  tối đa 3 lần cho mỗi video; sau đó chờ video mới. Trạng thái công tắc được lưu trong `app-settings.json`.
+  Chức năng chỉ điều khiển được thẻ `<video>` HTML5 (không hỗ trợ canvas, Flash hay player tự dựng).
 - **Chống click trùng**: bỏ qua lần bấm nếu phần tử vẫn giữ nguyên trạng thái như lần trước.
 - **Tự phục hồi**: mất kết nối thì tự kết nối lại (tối đa 3 lần), mở lại trình duyệt nếu đã tắt, chọn lại
   đúng tab theo URL gần nhất (hoặc mở lại URL đó nếu không còn tab).
@@ -38,6 +43,8 @@ theo chu kỳ, hoặc tự chuyển video khi thấy từ khóa quảng cáo.
   3 lần. Nếu chỉ mất kết nối trình duyệt, ứng dụng thử kết nối lại trước.
 - **Click khi có từ khóa** tự tắt nếu đã chuyển video liên tiếp 5 lần mà vẫn thấy từ khóa (thường do từ khóa
   trùng với chữ cố định trên trang, hoặc nút chuyển video không hoạt động).
+- **Tự click Selector khi hết video** không dừng ứng dụng. Sau 3 lần bấm thất bại cho cùng một video,
+  ứng dụng ngừng bấm cho video đó và chờ video mới.
 
 ## Cấu trúc mã nguồn
 
@@ -47,6 +54,8 @@ Seclector-Clicker/
 │   └── dotnet-build.yml             CI: build Release và chạy unit test trên Windows
 ├── Core/
 │   ├── BrowserController.cs         Playwright: quét tab, mở tab, bấm, nhập chữ, đọc chữ
+│   ├── BrowserController.Video.cs   Playwright: đọc tiến trình video, play/pause, tua, bấm Selector khi hết video
+│   ├── SelectorClickException.cs    Lỗi bấm Selector kèm lý do đã diễn giải
 │   ├── BrowserLauncher.cs           Tìm, khởi chạy, đóng trình duyệt; nhận diện trình duyệt trên cổng debug
 │   ├── GlobalHotkey.cs              Đăng ký F6/F7/F8 toàn cục
 │   ├── SelectorRepository.cs        Đọc/ghi danh sách Selector đã lưu
@@ -59,26 +68,32 @@ Seclector-Clicker/
 │   ├── BrowserTab.cs                Một tab trong trình duyệt
 │   ├── SelectorValidationResult.cs  Kết quả kiểm tra Selector
 │   ├── ActivityLevel.cs             Mức độ dòng nhật ký
+│   ├── VideoPlaybackState.cs        Trạng thái video: thời lượng, vị trí, đang phát/tạm dừng/đã hết
 │   └── KeywordState.cs              Trạng thái chức năng từ khóa
 ├── Properties/
 │   └── AssemblyInfo.cs              Cho phép dự án test truy cập thành phần internal
 ├── Services/
 │   ├── AutoClickService.cs          Vòng lặp bấm Selector theo chu kỳ
 │   ├── KeywordWatcherService.cs     Vòng lặp theo dõi từ khóa và chuyển video
+│   ├── VideoAutoNextTracker.cs      Quyết định khi nào video đã hết, tránh bấm trùng, thử lại khi lỗi
+│   ├── SelectorDiagnosis.cs         Diễn giải lý do bấm Selector thất bại
+│   ├── VideoMonitorService.cs       Vòng lặp duy nhất theo dõi video (chỉ khi bật công tắc), bấm Selector khi hết video, gom mọi lệnh điều khiển video
 │   ├── Localization.cs              Bản dịch Việt → Anh cho giao diện
 │   ├── NotificationService.cs       Thông báo qua khay hệ thống
 │   └── TextFormatter.cs             Định dạng URL, từ khóa, thông báo lỗi
 ├── UI/
 │   ├── Forms/
 │   │   ├── MainForm.cs              Logic và điều phối sự kiện
-│   │   └── MainForm.Layout.cs       Dựng bố cục và control
-│   ├── Controls/                    Control tùy chỉnh (tự vẽ theo bảng màu)
+│   │   ├── MainForm.Layout.cs       Dựng bố cục và control
+│   │   ├── MainForm.Connection.cs   Mục 1: nút Hủy inject, ngắt kết nối trình duyệt
+│   │   └── MainForm.Video.cs        Mục 4: thanh tiến trình video, nút tua/tạm dừng, tự chuyển video
+│   ├── Controls/                    Control tùy chỉnh (tự vẽ theo bảng màu), gồm VideoProgressBar
 │   ├── Components/                  Thẻ nhóm, điều hướng con lăn
 │   └── Themes/                      Màu sắc, font, theme
 ├── Resources/
 │   └── icon.ico
 ├── tests/
-│   └── AutoClickSelector.Tests/     Unit test (xUnit), hiện kiểm tra nhận diện trình duyệt
+│   └── AutoClickSelector.Tests/     Unit test (xUnit): nhận diện trình duyệt, tự chuyển video, lý do lỗi, định dạng thời gian
 ├── Program.cs
 ├── Auto Click Selector.csproj
 └── README.md
@@ -170,6 +185,10 @@ với danh sách trống.
 | Trình duyệt đang chạy nhưng chưa mở cổng kết nối | Trình duyệt đã mở sẵn mà không có cổng debug. Ứng dụng sẽ hỏi có đóng để mở lại không (tab chưa lưu có thể mất). Nếu trình duyệt chạy nền (biểu tượng ở khay), hãy thoát hẳn rồi thử lại. |
 | Đã gọi lệnh mở nhưng cổng kết nối chưa sẵn sàng | Trình duyệt còn chạy nền từ phiên trước, hoặc phiên bản Chromium mới không bật cổng gỡ lỗi với hồ sơ mặc định (xem phần lưu ý bên dưới). |
 | Cổng 9222 đã mở nhưng danh tính trình duyệt không khớp lựa chọn | Nhật ký in ra `Browser` và `User-Agent` của trình duyệt đang giữ cổng. Chọn đúng loại trình duyệt, hoặc chọn **Trình duyệt khác** để bỏ qua bước nhận diện. |
+| Không thấy video đang phát trên tab này | Tab đang chọn không có thẻ `<video>` có dữ liệu. Mở trang có video, hoặc chọn lại đúng tab rồi bấm **Quét tab**. Nếu video nằm trong player không dùng thẻ `<video>`, chức năng này không hỗ trợ. |
+| Không điều khiển được video | Trang đang chuyển hướng hoặc trình duyệt chặn tự phát. Bấm **Tiếp tục** lại sau vài giây, hoặc bấm trực tiếp trong trang lần đầu. |
+| Video đã hết nhưng chưa có Selector ở mục 2 để chuyển video | Nhập hoặc chọn Selector ở mục 2 trước khi bật **Tự click Selector khi hết video**. |
+| Chưa bấm được Selector khi video hết. ... | Dòng sau "Chưa bấm được" nêu lý do cụ thể: không có phần tử khớp (chọn lại Selector), phần tử bị ẩn, bị vô hiệu hóa, hoặc bị lớp phủ che. Xem chi tiết lỗi trong phần cuối dòng. |
 
 ## Lưu ý an toàn
 

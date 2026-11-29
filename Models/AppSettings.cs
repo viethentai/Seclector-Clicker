@@ -34,5 +34,7 @@ public sealed class AppSettings
 
     public bool AvoidDuplicateClicks { get; set; } = true;
 
+    public bool AutoNextVideo { get; set; }
+
     public string BrowserFamily { get; set; } = "coccoc";
 }

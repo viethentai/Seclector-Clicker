@@ -278,6 +278,11 @@ public sealed partial class MainForm
         btnRefreshTabs = CreateButton("Quét tab", ButtonVariant.Secondary, BtnRefreshTabs_Click);
         card.AddInline(btnOpenBrowser, btnRefreshTabs);
 
+        btnDisconnectBrowser = CreateButton("Hủy inject", ButtonVariant.Secondary, BtnDisconnectBrowser_Click);
+        card.AddInline(btnDisconnectBrowser);
+        SetToolTip(btnDisconnectBrowser,
+            "Ngắt kết nối điều khiển với trình duyệt. Trình duyệt vẫn mở; muốn điều khiển lại hãy bấm Quét tab.");
+
         SetToolTip(btnOpenBrowser,
             "Mở trình duyệt đã chọn với cổng điều khiển. Nếu đang mở sẵn với cổng đó thì chỉ kết nối lại.");
         SetToolTip(btnRefreshTabs, "Tìm các tab đang mở để chọn tab cần điều khiển.");

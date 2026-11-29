@@ -77,6 +77,25 @@ public sealed partial class BrowserController
           return true;
         }";
 
+    private const string SelectorProbeScript = @"(selector) => {
+          try {
+            const all = Array.from(document.querySelectorAll(selector));
+            const visible = all.filter((e) => {
+              const r = e.getBoundingClientRect();
+              const cs = getComputedStyle(e);
+              return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none';
+            });
+            return {
+              total: all.length,
+              visible: visible.length,
+              disabled: visible.filter((e) => e.disabled === true).length,
+              error: null
+            };
+          } catch (e) {
+            return { total: 0, visible: 0, disabled: 0, error: String(e && e.message ? e.message : e) };
+          }
+        }";
+
     private const string JsClickScript = @"(selector) => {
           const el = Array.from(document.querySelectorAll(selector)).find((e) => {
             const r = e.getBoundingClientRect();
@@ -162,6 +181,7 @@ public sealed partial class BrowserController
 
         int timeout = Math.Max(500, timeoutMilliseconds);
         DateTime deadline = DateTime.UtcNow.AddMilliseconds(timeout);
+        string? lastClickError = null;
 
         while (true)
         {
@@ -178,6 +198,7 @@ public sealed partial class BrowserController
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
+                lastClickError = exception.Message;
             }
 
             if (await TryClickWithScriptAsync(currentPage, selector))
@@ -189,7 +210,51 @@ public sealed partial class BrowserController
             await Task.Delay(250, cancellationToken);
         }
 
-        throw new SelectorWaitTimeoutException(timeout);
+        SelectorProbe probe = await ProbeSelectorAsync(currentPage, selector);
+        throw new SelectorClickException(SelectorDiagnosis.Describe(
+            probe.Total,
+            probe.Visible,
+            probe.Disabled,
+            probe.Error,
+            lastClickError));
+    }
+
+    public sealed class SelectorProbe
+    {
+        public int Total { get; set; }
+
+        public int Visible { get; set; }
+
+        public int Disabled { get; set; }
+
+        public string? Error { get; set; }
+    }
+
+    private static async Task<SelectorProbe> ProbeSelectorAsync(IPage page, string selector)
+    {
+        var sum = new SelectorProbe();
+
+        foreach (IFrame frame in page.Frames)
+        {
+            try
+            {
+                SelectorProbe? part = await frame.EvaluateAsync<SelectorProbe?>(SelectorProbeScript, selector);
+                if (part == null)
+                    continue;
+
+                if (part.Error != null)
+                    sum.Error ??= part.Error;
+
+                sum.Total += part.Total;
+                sum.Visible += part.Visible;
+                sum.Disabled += part.Disabled;
+            }
+            catch (PlaywrightException)
+            {
+            }
+        }
+
+        return sum;
     }
 
     private static async Task<bool> TryClickWithScriptAsync(IPage page, string selector)
