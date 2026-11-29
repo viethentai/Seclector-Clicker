@@ -1,24 +1,20 @@
-using AutoClickSelector.Core;
 using AutoClickSelector.Models;
 using AutoClickSelector.Services;
 using AutoClickSelector.UI.Components;
 using AutoClickSelector.UI.Controls;
 using AutoClickSelector.UI.Themes;
 using static AutoClickSelector.Services.TextFormatter;
+using AutoClickSelector.Core;
 
 namespace AutoClickSelector.UI.Forms;
 
 public sealed partial class MainForm
 {
     private const int VideoSkipSeconds = 10;
-    private static readonly TimeSpan VideoProbeTimeout = TimeSpan.FromSeconds(4);
 
-    private readonly System.Windows.Forms.Timer videoTimer = new() { Interval = 1000 };
-    private readonly VideoAutoNextTracker videoAutoNext = new();
+    private readonly CancellationTokenSource videoMonitorCancellation = new();
 
     private VideoPlaybackState? lastVideoState;
-    private bool videoPollInFlight;
-    private bool videoCommandInFlight;
 
     private ToggleSwitch toggleAutoNextVideo = null!;
     private VideoProgressBar videoProgress = null!;
@@ -37,7 +33,7 @@ public sealed partial class MainForm
 
         videoProgress = new VideoProgressBar { Enabled = false };
         videoProgress.SeekRequested += seconds =>
-            _ = RunVideoCommandAsync(() => browser.SeekVideoAsync(seconds));
+            _ = videoMonitor.RunCommandAsync(browser => browser.SeekVideoAsync(seconds));
         card.AddRow(videoProgress);
 
         lblVideoTime = new Label
@@ -65,88 +61,31 @@ public sealed partial class MainForm
         toggleAutoNextVideo.Checked = SettingsStore.Current.AutoNextVideo;
         toggleAutoNextVideo.CheckedChanged += (_, _) =>
         {
-            videoAutoNext.Reset();
+            videoMonitor.ResetAutoNext();
             SaveSettings(settings => settings.AutoNextVideo = toggleAutoNextVideo.Checked);
         };
         card.AddRow(toggleAutoNextVideo);
 
         card.AddRow(CreateHint(
-            "Phím tắt khi không đang gõ chữ: Space tạm dừng/tiếp tục, ← và → tua 10 giây. " +
             "Khi video hết, ứng dụng bấm Selector ở mục 2 để sang video mới."), 0);
 
         UpdateVideoPanel(null);
     }
 
-    private bool TryHandleVideoKey(KeyEventArgs e)
+    private void StartVideoMonitor()
     {
-        if (e.Modifiers != Keys.None)
-            return false;
-
-        // Không chặn phím khi người dùng đang gõ trong ô nhập, ô số hoặc danh sách chọn.
-        if (ActiveControl is RoundedTextBox or ThemedNumericBox or ThemedComboBox)
-            return false;
-
-        switch (e.KeyCode)
-        {
-            case Keys.Space when btnVideoPlayPause.Enabled:
-                btnVideoPlayPause.PerformClick();
-                break;
-            case Keys.Left when btnVideoBack.Enabled:
-                btnVideoBack.PerformClick();
-                break;
-            case Keys.Right when btnVideoForward.Enabled:
-                btnVideoForward.PerformClick();
-                break;
-            default:
-                return false;
-        }
-
-        e.Handled = true;
-        e.SuppressKeyPress = true;
-        return true;
+        _ = videoMonitor.RunAsync(videoMonitorCancellation.Token);
     }
 
-    private void InitializeVideoTimer()
+    private void StopVideoMonitor()
     {
-        videoTimer.Tick += VideoTimer_Tick;
-        videoTimer.Start();
+        videoMonitorCancellation.Cancel();
     }
 
-    private async void VideoTimer_Tick(object? sender, EventArgs e) => await PollVideoAsync();
-
-    private async Task PollVideoAsync()
+    private void OnVideoStateChanged(VideoPlaybackState? state)
     {
-        if (videoPollInFlight || videoProgress.Dragging)
-            return;
-
-        if (!browser.IsConnected)
-        {
-            lastVideoState = null;
-            UpdateVideoPanel(null);
-            return;
-        }
-
-        videoPollInFlight = true;
-        try
-        {
-            VideoPlaybackState? state = await browser.GetVideoStateAsync().WaitAsync(VideoProbeTimeout);
-            lastVideoState = state;
-            UpdateVideoPanel(state);
-
-            // Luôn gọi ShouldClick để theo dõi sự kiện kết thúc, kể cả khi công tắc đang tắt.
-            bool videoFinished = videoAutoNext.ShouldClick(state, DateTime.UtcNow);
-            if (videoFinished && toggleAutoNextVideo.Checked && !videoCommandInFlight)
-                await ClickSelectorForNextVideoAsync();
-        }
-        catch (Exception)
-        {
-            lastVideoState = null;
-            UpdateVideoPanel(null);
-        }
-        finally
-        {
-            videoPollInFlight = false;
-        }
+        lastVideoState = state;
+        UpdateVideoPanel(state);
     }
 
     private void UpdateVideoPanel(VideoPlaybackState? state)
@@ -199,7 +138,7 @@ public sealed partial class MainForm
             return;
 
         bool play = lastVideoState.Paused;
-        _ = RunVideoCommandAsync(() => browser.SetVideoPlaybackAsync(play));
+        _ = videoMonitor.RunCommandAsync(browser => browser.SetVideoPlaybackAsync(play));
     }
 
     private void BtnVideoBack_Click(object? sender, EventArgs e)
@@ -208,7 +147,7 @@ public sealed partial class MainForm
             return;
 
         double target = lastVideoState.CurrentTime - VideoSkipSeconds;
-        _ = RunVideoCommandAsync(() => browser.SeekVideoAsync(target));
+        _ = videoMonitor.RunCommandAsync(browser => browser.SeekVideoAsync(target));
     }
 
     private void BtnVideoForward_Click(object? sender, EventArgs e)
@@ -217,68 +156,6 @@ public sealed partial class MainForm
             return;
 
         double target = lastVideoState.CurrentTime + VideoSkipSeconds;
-        _ = RunVideoCommandAsync(() => browser.SeekVideoAsync(target));
-    }
-
-    private async Task RunVideoCommandAsync(Func<Task<bool>> command)
-    {
-        if (videoCommandInFlight)
-            return;
-
-        videoCommandInFlight = true;
-        try
-        {
-            if (!await command())
-                Log(ActivityLevel.Warning, Localization.T("Không tìm thấy video để điều khiển trên tab này."));
-        }
-        catch (Exception exception)
-        {
-            Log(ActivityLevel.Error, Localization.F("Không điều khiển được video: {0}", DescribeError(exception)));
-        }
-        finally
-        {
-            videoCommandInFlight = false;
-        }
-
-        await PollVideoAsync();
-    }
-
-    private async Task ClickSelectorForNextVideoAsync()
-    {
-        string selector = txtSelector.Text.Trim();
-        if (string.IsNullOrWhiteSpace(selector))
-        {
-            Log(ActivityLevel.Warning, Localization.T("Video đã hết nhưng chưa có Selector ở mục 2 để chuyển video."));
-            videoAutoNext.MarkAttempt(false, DateTime.UtcNow);
-            return;
-        }
-
-        int timeoutMilliseconds = (int)(numWaitTimeout.Value * 1000);
-        Log(ActivityLevel.Process, Localization.T("Video đã hết. Đang bấm Selector để chuyển sang video tiếp theo..."));
-
-        bool succeeded = false;
-        await clickGate.WaitAsync();
-        try
-        {
-            await browser.ClickVideoSelectorAsync(selector, timeoutMilliseconds);
-            succeeded = true;
-            Log(ActivityLevel.Success, Localization.T("Đã bấm Selector khi video hết."));
-        }
-        catch (SelectorClickException exception)
-        {
-            Log(ActivityLevel.Warning, Localization.F(
-                "Chưa bấm được Selector khi video hết. {0} Sẽ thử lại tối đa 3 lần cho video này.",
-                exception.Message));
-        }
-        catch (Exception exception)
-        {
-            Log(ActivityLevel.Error, Localization.F("Lỗi khi bấm Selector: {0}", DescribeError(exception)));
-        }
-        finally
-        {
-            clickGate.Release();
-            RecordClick(succeeded);
-            videoAutoNext.MarkAttempt(succeeded, DateTime.UtcNow);
-        }
+        _ = videoMonitor.RunCommandAsync(browser => browser.SeekVideoAsync(target));
     }
 }

@@ -25,6 +25,7 @@ public sealed partial class MainForm : Form
     private readonly System.Windows.Forms.Timer statsTimer = new() { Interval = 1000 };
     private readonly System.Windows.Forms.Timer themeTimer = new() { Interval = 15 };
     private readonly AutoClickService autoClickService;
+    private readonly VideoMonitorService videoMonitor;
     private readonly KeywordWatcherService keywordWatcher;
     private readonly HashSet<Task> activeBrowserOperations = [];
     private readonly System.Windows.Forms.Timer settingsSaveTimer = new() { Interval = 700 };
@@ -89,7 +90,17 @@ public sealed partial class MainForm : Form
 
         statsTimer.Tick += (_, _) => UpdateStatistics();
         themeTimer.Tick += ThemeTimer_Tick;
-        InitializeVideoTimer();
+        videoMonitor = new VideoMonitorService(
+            browser,
+            clickGate,
+            Log,
+            RecordClick,
+            OnVideoStateChanged,
+            () => toggleAutoNextVideo.Checked,
+            () => txtSelector.Text,
+            GetWaitTimeoutMilliseconds,
+            () => videoProgress.Dragging);
+        StartVideoMonitor();
 
         LoadSavedSelectors();
         SetKeywordState(KeywordState.Off);
@@ -1637,9 +1648,6 @@ public sealed partial class MainForm : Form
 
     private void MainForm_KeyDown(object? sender, KeyEventArgs e)
     {
-        if (TryHandleVideoKey(e))
-            return;
-
         switch (e.KeyCode)
         {
             case Keys.F6 when btnStart.Enabled:
@@ -1799,6 +1807,8 @@ public sealed partial class MainForm : Form
 
     private async Task CompleteShutdownAsync()
     {
+        StopVideoMonitor();
+
         try
         {
             Task? validationTask = startValidationCompletion?.Task;

@@ -319,12 +319,15 @@ public sealed partial class MainForm
         btnPickElement = CreateButton("Chọn phần tử", ButtonVariant.Secondary, BtnPickElement_Click);
         btnValidateSelector = CreateButton("Kiểm tra", ButtonVariant.Secondary, BtnValidateSelector_Click);
         btnShowVisible = CreateButton("Xem chữ hiển thị", ButtonVariant.Secondary, BtnShowVisible_Click);
-        card.AddInline(btnPickElement, btnValidateSelector, btnShowVisible);
+        btnSuggestSelector = CreateButton("Gợi ý", ButtonVariant.Secondary, BtnSuggestSelector_Click);
+        card.AddInline(btnPickElement, btnValidateSelector, btnShowVisible, btnSuggestSelector);
 
         SetToolTip(btnPickElement,
             "Chuyển sang trình duyệt, bấm vào phần tử cần chọn. Nhấn Esc để hủy.");
         SetToolTip(btnShowVisible,
             "Liệt kê chữ đang hiển thị trong khung nhìn, giúp tìm từ khóa quảng cáo.");
+
+        BuildSuggestionRow(card);
 
         lblSelectorValidation = CreateLabel(string.Empty, UiTheme.Body, UiTheme.TextMuted, 0);
         lblSelectorValidation.Visible = false;
