@@ -157,6 +157,16 @@ public sealed partial class BrowserController
     public Task<bool> SetVideoPlaybackAsync(bool play) =>
         RunOnCurrentVideoAsync(PlayVideoScript, play);
 
+    public async Task ReloadPageAsync(int timeoutMilliseconds)
+    {
+        IPage currentPage = RequireSelectedPage();
+        await currentPage.ReloadAsync(new PageReloadOptions
+        {
+            WaitUntil = WaitUntilState.DOMContentLoaded,
+            Timeout = Math.Clamp(timeoutMilliseconds, 1000, 60000)
+        });
+    }
+
     public Task<bool> SeekVideoAsync(double seconds) =>
         RunOnCurrentVideoAsync(SeekVideoScript, Math.Max(0, seconds));
 

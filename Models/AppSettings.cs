@@ -36,5 +36,8 @@ public sealed class AppSettings
 
     public bool AutoNextVideo { get; set; }
 
+    /// <summary>Tự tải lại trang sau mỗi N video đã xem (không tính video do theo dõi từ khóa bỏ qua). 0 = tắt.</summary>
+    public int AutoReloadEveryVideos { get; set; }
+
     public string BrowserFamily { get; set; } = "coccoc";
 }

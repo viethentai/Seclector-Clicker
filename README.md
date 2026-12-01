@@ -26,7 +26,10 @@ theo chu kỳ, hoặc tự chuyển video khi thấy từ khóa quảng cáo.
 - **Điều khiển video (mục 4)**: xem thanh tiến trình của video đang phát trên tab đã chọn, kéo để tua,
   bấm để tạm dừng/tiếp tục, lùi/tới 10 giây. Bật **Tự click Selector khi hết video** để ứng dụng bấm
   Selector ở mục 2 khi video kết thúc, chuyển sang video tiếp theo. Tiến trình video chỉ được theo dõi khi bật
-  công tắc này. Nếu bấm thất bại, thử lại sau 5 giây,
+  công tắc này.
+  Bộ đếm **Đã xem** tính các video đã bấm Selector thành công (video bị theo dõi từ khóa bỏ qua không được tính).
+  Nhập N trong **Tự tải lại trang sau mỗi N video đã xem** để ứng dụng tải lại trang sau khi đủ N video,
+  giúp tránh trang bị hết bộ nhớ (0 = tắt). Nếu bấm thất bại, thử lại sau 5 giây,
   tối đa 3 lần cho mỗi video; sau đó chờ video mới. Trạng thái công tắc được lưu trong `app-settings.json`.
   Chức năng chỉ điều khiển được thẻ `<video>` HTML5 (không hỗ trợ canvas, Flash hay player tự dựng).
 - **Chống click trùng**: bỏ qua lần bấm nếu phần tử vẫn giữ nguyên trạng thái như lần trước.
