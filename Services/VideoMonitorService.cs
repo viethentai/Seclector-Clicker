@@ -11,7 +11,9 @@ namespace AutoClickSelector.Services;
 /// </summary>
 public sealed class VideoMonitorService
 {
-    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
+    // Khi đang bật tự chuyển, đọc nhanh để phát hiện video hết gần như ngay lập tức (ngang với theo dõi từ khóa).
+    private static readonly TimeSpan ActivePollInterval = TimeSpan.FromMilliseconds(300);
+    private static readonly TimeSpan IdlePollInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(4);
 
     private readonly BrowserController browser;
@@ -73,7 +75,7 @@ public sealed class VideoMonitorService
 
             try
             {
-                await Task.Delay(PollInterval, token);
+                await Task.Delay(autoNextEnabled() ? ActivePollInterval : IdlePollInterval, token);
             }
             catch (OperationCanceledException)
             {
