@@ -115,28 +115,41 @@ public sealed partial class BrowserController
     {
         IPage currentPage = RequireSelectedPage();
 
+        // Dò tất cả frame song song để độ trễ bằng frame chậm nhất, không cộng dồn theo số frame.
+        Task<(IFrame Frame, VideoPlaybackState? State)>[] probes = currentPage.Frames
+            .Select(ProbeFrameAsync)
+            .ToArray();
+
+        (IFrame Frame, VideoPlaybackState? State)[] results = await Task.WhenAll(probes);
+
         VideoPlaybackState? best = null;
         IFrame? bestFrame = null;
 
-        foreach (IFrame frame in currentPage.Frames)
+        foreach ((IFrame frame, VideoPlaybackState? state) in results)
         {
-            try
+            if (state != null && (best == null || state.Score > best.Score))
             {
-                VideoPlaybackState? state = await frame.EvaluateAsync<VideoPlaybackState?>(ProbeScript);
-                if (state != null && (best == null || state.Score > best.Score))
-                {
-                    best = state;
-                    bestFrame = frame;
-                }
-            }
-            catch (PlaywrightException)
-            {
-                // Frame có thể đang điều hướng hoặc đã bị gỡ; bỏ qua.
+                best = state;
+                bestFrame = frame;
             }
         }
 
         lastVideoFrame = bestFrame;
         return best;
+    }
+
+    private static async Task<(IFrame Frame, VideoPlaybackState? State)> ProbeFrameAsync(IFrame frame)
+    {
+        try
+        {
+            VideoPlaybackState? state = await frame.EvaluateAsync<VideoPlaybackState?>(ProbeScript);
+            return (frame, state);
+        }
+        catch (PlaywrightException)
+        {
+            // Frame có thể đang điều hướng hoặc đã bị gỡ; coi như không có video.
+            return (frame, null);
+        }
     }
 
     private IFrame? lastVideoFrame;
