@@ -15,6 +15,8 @@ public sealed class VideoMonitorService
     private static readonly TimeSpan ActivePollInterval = TimeSpan.FromMilliseconds(300);
     private static readonly TimeSpan IdlePollInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan ReloadSettleDelay = TimeSpan.FromMilliseconds(1500);
+    private const int ReloadTimeoutMilliseconds = 30000;
 
     private readonly BrowserController browser;
     private readonly SemaphoreSlim clickGate;
@@ -25,6 +27,9 @@ public sealed class VideoMonitorService
     private readonly Func<string> selectorProvider;
     private readonly Func<int> timeoutProvider;
     private readonly Func<bool> isUserDragging;
+    private readonly Func<int> reloadEvery;
+    private readonly Action<int> publishWatchedCount;
+    private int watchedCount;
     private readonly VideoAutoNextTracker tracker = new();
 
     // Giữ khi đang có lệnh điều khiển video; vòng lặp không bấm Selector trong lúc đó.
@@ -39,7 +44,9 @@ public sealed class VideoMonitorService
         Func<bool> autoNextEnabled,
         Func<string> selectorProvider,
         Func<int> timeoutProvider,
-        Func<bool> isUserDragging)
+        Func<bool> isUserDragging,
+        Func<int> reloadEvery,
+        Action<int> publishWatchedCount)
     {
         this.browser = browser;
         this.clickGate = clickGate;
@@ -50,11 +57,18 @@ public sealed class VideoMonitorService
         this.selectorProvider = selectorProvider;
         this.timeoutProvider = timeoutProvider;
         this.isUserDragging = isUserDragging;
+        this.reloadEvery = reloadEvery;
+        this.publishWatchedCount = publishWatchedCount;
     }
 
     public VideoPlaybackState? LastState { get; private set; }
 
-    public void ResetAutoNext() => tracker.Reset();
+    public void ResetAutoNext()
+    {
+        tracker.Reset();
+        watchedCount = 0;
+        publishWatchedCount(0);
+    }
 
     public async Task RunAsync(CancellationToken token)
     {
@@ -170,6 +184,8 @@ public sealed class VideoMonitorService
         {
             await browser.ClickVideoSelectorAsync(selector, timeoutProvider(), token);
             succeeded = true;
+            watchedCount++;
+            publishWatchedCount(watchedCount);
             log(ActivityLevel.Success, Localization.T("Đã bấm Selector khi video hết."));
         }
         catch (SelectorClickException exception)
@@ -191,6 +207,39 @@ public sealed class VideoMonitorService
             clickGate.Release();
             recordClick(succeeded);
             tracker.MarkAttempt(succeeded, DateTime.UtcNow);
+        }
+
+        if (succeeded)
+            await ReloadIfDueAsync(token);
+    }
+
+    private async Task ReloadIfDueAsync(CancellationToken token)
+    {
+        int every = reloadEvery();
+        if (every <= 0 || watchedCount < every)
+            return;
+
+        log(ActivityLevel.Process, Localization.F(
+            "Đã xem {0} video, đang tự tải lại trang...", watchedCount));
+
+        // Chờ trang chuyển sang video mới trước khi tải lại.
+        await Task.Delay(ReloadSettleDelay, token);
+
+        await clickGate.WaitAsync(token);
+        try
+        {
+            await browser.ReloadPageAsync(ReloadTimeoutMilliseconds);
+            log(ActivityLevel.Success, Localization.T("Đã tự tải lại trang."));
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            log(ActivityLevel.Error, Localization.F("Không tải lại được trang: {0}", DescribeError(exception)));
+        }
+        finally
+        {
+            clickGate.Release();
+            watchedCount = 0;
+            publishWatchedCount(0);
         }
     }
 }

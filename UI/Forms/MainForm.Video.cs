@@ -17,6 +17,8 @@ public sealed partial class MainForm
     private VideoPlaybackState? lastVideoState;
 
     private ToggleSwitch toggleAutoNextVideo = null!;
+    private ThemedNumericBox numAutoReload = null!;
+    private Label lblVideoCounter = null!;
     private VideoProgressBar videoProgress = null!;
     private Label lblVideoState = null!;
     private Label lblVideoTime = null!;
@@ -43,6 +45,28 @@ public sealed partial class MainForm
             UpdateVideoPanel(null);
         };
         card.AddRow(toggleAutoNextVideo);
+
+        card.AddRow(CreateHint(
+            "Tự tải lại trang sau mỗi N video đã xem (0 = tắt). Video bị bỏ qua bởi theo dõi từ khóa không được tính."));
+        numAutoReload = CreateNumeric(minimum: 0m, maximum: 9999m,
+            value: Math.Max(0, SettingsStore.Current.AutoReloadEveryVideos), increment: 1m, decimalPlaces: 0);
+        numAutoReload.ValueChanged += (_, _) =>
+        {
+            SaveSettings(settings => settings.AutoReloadEveryVideos = (int)numAutoReload.Value);
+            UpdateCounterLabel(videoWatchedCount);
+        };
+        card.AddRow(numAutoReload);
+
+        lblVideoCounter = new Label
+        {
+            Font = UiTheme.Small,
+            ForeColor = UiTheme.TextMuted,
+            BackColor = Color.Transparent,
+            AutoSize = true,
+            Margin = new Padding(0, 0, 0, 6)
+        };
+        card.AddRow(lblVideoCounter);
+        UpdateCounterLabel(0);
 
         lblVideoState = CreateLabel(string.Empty, UiTheme.Body, UiTheme.TextMuted, 4);
         card.AddRow(lblVideoState);
@@ -82,6 +106,25 @@ public sealed partial class MainForm
     private void StopVideoMonitor()
     {
         videoMonitorCancellation.Cancel();
+    }
+
+    private int videoWatchedCount;
+
+    private void OnWatchedCountChanged(int count)
+    {
+        videoWatchedCount = count;
+        UpdateCounterLabel(count);
+    }
+
+    private void UpdateCounterLabel(int count)
+    {
+        if (lblVideoCounter is null)
+            return;
+
+        int every = (int)numAutoReload.Value;
+        lblVideoCounter.Text = every > 0
+            ? Localization.F("Đã xem: {0} / {1} video (sẽ tự tải lại trang khi đủ)", count, every)
+            : Localization.F("Đã xem: {0} video", count);
     }
 
     private void OnVideoStateChanged(VideoPlaybackState? state)

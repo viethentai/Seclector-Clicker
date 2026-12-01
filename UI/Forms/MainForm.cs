@@ -99,7 +99,9 @@ public sealed partial class MainForm : Form
             () => toggleAutoNextVideo.Checked,
             () => txtSelector.Text,
             GetWaitTimeoutMilliseconds,
-            () => videoProgress.Dragging);
+            () => videoProgress.Dragging,
+            () => (int)numAutoReload.Value,
+            OnWatchedCountChanged);
         StartVideoMonitor();
 
         LoadSavedSelectors();
