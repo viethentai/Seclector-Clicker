@@ -49,7 +49,9 @@ public sealed partial class BrowserController
             currentTime: v.currentTime || 0,
             paused: v.paused,
             ended: v.ended,
-            endCount: window.__acsEnds || 0
+            endCount: window.__acsEnds || 0,
+            volume: v.volume,
+            muted: v.muted
           };
         }";
 
@@ -153,6 +155,28 @@ public sealed partial class BrowserController
     }
 
     private IFrame? lastVideoFrame;
+
+    private const string SetVolumeScript =
+        "(volume) => {" + PickVideoFunction + @"
+          const hit = pickVideo();
+          if (!hit) return false;
+          hit.el.volume = Math.max(0, Math.min(1, volume));
+          return true;
+        }";
+
+    private const string SetMutedScript =
+        "(muted) => {" + PickVideoFunction + @"
+          const hit = pickVideo();
+          if (!hit) return false;
+          hit.el.muted = muted;
+          return true;
+        }";
+
+    public Task<bool> SetVideoVolumeAsync(double volume) =>
+        RunOnCurrentVideoAsync(SetVolumeScript, Math.Clamp(volume, 0, 1));
+
+    public Task<bool> SetVideoMutedAsync(bool muted) =>
+        RunOnCurrentVideoAsync(SetMutedScript, muted);
 
     public Task<bool> SetVideoPlaybackAsync(bool play) =>
         RunOnCurrentVideoAsync(PlayVideoScript, play);
