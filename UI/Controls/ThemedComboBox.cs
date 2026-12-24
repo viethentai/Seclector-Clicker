@@ -193,16 +193,21 @@ public sealed class ThemedComboBox : Control
             return;
 
         int visible = Math.Min(items.Count, MaxVisibleItems);
+        Point anchor = PointToScreen(Point.Empty);
+        var closedBounds = new Rectangle(anchor, new Size(Width, Height));
+        var openBounds = new Rectangle(
+            anchor.X,
+            anchor.Y + Height + 2,
+            Width,
+            visible * ItemHeight + PopupInset * 2);
+
         var newPopup = new ComboPopup(
             items,
             GetItemText,
             selectedIndex,
             ItemHeight,
-            index => SelectedIndex = index)
-        {
-            Size = new Size(Width, visible * ItemHeight + PopupInset * 2),
-            Location = PointToScreen(new Point(0, Height + 2))
-        };
+            index => SelectedIndex = index);
+        newPopup.SetAnimationBounds(closedBounds, openBounds);
 
         newPopup.FormClosed += (_, _) =>
         {
@@ -223,6 +228,8 @@ public sealed class ThemedComboBox : Control
 internal sealed class ComboPopup : Form
 {
     private const int ScrollBarWidth = 10;
+    private const int CornerRadius = 8;
+    private const int AnimationMilliseconds = 180;
 
     private readonly IReadOnlyList<object> items;
     private readonly Func<object?, string> textOf;
@@ -231,11 +238,11 @@ internal sealed class ComboPopup : Form
     private readonly Action<int> onPick;
     private readonly ThemedScrollBar scrollBar;
     private readonly System.Windows.Forms.Timer animationTimer = new() { Interval = 15 };
+    private Rectangle startBounds;
+    private Rectangle endBounds;
+    private Region? clipRegion;
     private int hoverIndex = -1;
-    private bool animateContent;
     private long animationStartedAt;
-
-    private const int AnimationMilliseconds = 150;
 
     public ComboPopup(
         IReadOnlyList<object> items,
@@ -271,12 +278,21 @@ internal sealed class ComboPopup : Form
 
     private int ContentHeight => items.Count * rowHeight + ThemedComboBox.PopupInset * 2;
 
+    /// <summary>Đặt vị trí bắt đầu (đúng bằng ô chọn) và vị trí kết thúc (bảng đã mở đầy đủ).</summary>
+    public void SetAnimationBounds(Rectangle start, Rectangle end)
+    {
+        startBounds = start;
+        endBounds = end;
+        Bounds = start;
+    }
+
     public void HandleWheel(int delta) => scrollBar.ScrollBy(-delta * rowHeight / 120);
 
     protected override void OnResize(EventArgs e)
     {
         base.OnResize(e);
         scrollBar.SetRange(ContentHeight, ClientSize.Height);
+        UpdateClipRegion();
         Invalidate();
     }
 
@@ -289,7 +305,6 @@ internal sealed class ComboPopup : Form
             scrollBar.SetValueSilently(selectedIndex * rowHeight);
         }
 
-        animateContent = true;
         animationStartedAt = Environment.TickCount64;
         animationTimer.Tick += (_, _) => StepAnimation();
         animationTimer.Start();
@@ -299,7 +314,10 @@ internal sealed class ComboPopup : Form
     protected override void Dispose(bool disposing)
     {
         if (disposing)
+        {
             animationTimer.Dispose();
+            clipRegion?.Dispose();
+        }
 
         base.Dispose(disposing);
     }
@@ -311,27 +329,35 @@ internal sealed class ComboPopup : Form
             0f,
             1f);
 
+        float eased = 1f - MathF.Pow(1f - progress, 3f);
+        Bounds = new Rectangle(
+            Lerp(startBounds.X, endBounds.X, eased),
+            Lerp(startBounds.Y, endBounds.Y, eased),
+            Lerp(startBounds.Width, endBounds.Width, eased),
+            Lerp(startBounds.Height, endBounds.Height, eased));
+
         if (progress >= 1f)
         {
-            animateContent = false;
+            Bounds = endBounds;
             animationTimer.Stop();
         }
-
-        Invalidate();
     }
 
-    private int ContentSlideOffset()
+    private static int Lerp(int from, int to, float t) => (int)Math.Round(from + (to - from) * t);
+
+    private void UpdateClipRegion()
     {
-        if (!animateContent)
-            return 0;
+        if (ClientSize.Width <= 0 || ClientSize.Height <= 0)
+            return;
 
-        float progress = Math.Clamp(
-            (Environment.TickCount64 - animationStartedAt) / (float)AnimationMilliseconds,
-            0f,
-            1f);
+        using GraphicsPath path = UiDrawing.RoundedRectangle(
+            new RectangleF(0f, 0f, Width, Height),
+            CornerRadius);
 
-        float eased = 1f - MathF.Pow(1f - progress, 3f);
-        return (int)Math.Round((1f - eased) * rowHeight);
+        Region? previous = clipRegion;
+        clipRegion = new Region(path);
+        Region = clipRegion;
+        previous?.Dispose();
     }
 
     protected override void OnPaint(PaintEventArgs e)
@@ -341,12 +367,11 @@ internal sealed class ComboPopup : Form
         g.Clear(UiTheme.Surface);
 
         int offset = scrollBar.Value;
-        int slide = ContentSlideOffset();
         int rowWidth = ClientSize.Width - scrollBar.Width - ThemedComboBox.PopupInset * 2;
 
         for (int index = 0; index < items.Count; index++)
         {
-            int y = ThemedComboBox.PopupInset + index * rowHeight - offset + slide;
+            int y = ThemedComboBox.PopupInset + index * rowHeight - offset;
             if (y + rowHeight < 0 || y > ClientSize.Height)
                 continue;
 
@@ -369,8 +394,11 @@ internal sealed class ComboPopup : Form
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
         }
 
-        using var border = new Pen(UiTheme.Border);
-        g.DrawRectangle(border, 0, 0, Width - 1, Height - 1);
+        using GraphicsPath borderPath = UiDrawing.RoundedRectangle(
+            new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f),
+            CornerRadius);
+        using var border = new Pen(UiTheme.Accent);
+        g.DrawPath(border, borderPath);
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
