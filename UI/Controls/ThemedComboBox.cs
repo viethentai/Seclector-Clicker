@@ -21,6 +21,13 @@ public sealed class ThemedComboBox : Control
     private ComboPopup? popup;
     private long lastPopupClosedAt;
 
+    // Góc xoay của mũi tên: 90 = chỉ sang trái (đang đóng), 0 = chỉ xuống (đang mở).
+    private const float ArrowClosedAngle = 90f;
+    private const float ArrowOpenAngle = 0f;
+    private float arrowAngle = ArrowClosedAngle;
+    private float arrowTargetAngle = ArrowClosedAngle;
+    private readonly System.Windows.Forms.Timer arrowTimer = new() { Interval = 15 };
+
     public ThemedComboBox()
     {
         SetStyle(
@@ -37,6 +44,30 @@ public sealed class ThemedComboBox : Control
         ForeColor = UiTheme.TextPrimary;
         TabStop = true;
         Height = 32;
+
+        arrowTimer.Tick += (_, _) => StepArrow();
+    }
+
+    private void StepArrow()
+    {
+        float diff = arrowTargetAngle - arrowAngle;
+        if (MathF.Abs(diff) < 0.5f)
+        {
+            arrowAngle = arrowTargetAngle;
+            arrowTimer.Stop();
+        }
+        else
+        {
+            arrowAngle += diff * 0.35f;
+        }
+
+        Invalidate();
+    }
+
+    private void AnimateArrowTo(float target)
+    {
+        arrowTargetAngle = target;
+        arrowTimer.Start();
     }
 
     public event EventHandler? SelectedIndexChanged;
@@ -107,12 +138,18 @@ public sealed class ThemedComboBox : Control
         float cy = Height / 2f;
         PointF[] arrow =
         {
-            new(cx - 5, cy - 2.5f),
-            new(cx + 5, cy - 2.5f),
-            new(cx, cy + 2.5f)
+            new(-5, -2.5f),
+            new(5, -2.5f),
+            new(0, 2.5f)
         };
+
+        // Xoay quanh tâm mũi tên: đang đóng chỉ sang trái, khi mở xoay xuống dưới.
+        GraphicsState state = g.Save();
+        g.TranslateTransform(cx, cy);
+        g.RotateTransform(arrowAngle);
         using var arrowBrush = new SolidBrush(textColor);
         g.FillPolygon(arrowBrush, arrow);
+        g.Restore(state);
     }
 
     protected override void OnEnabledChanged(EventArgs e)
@@ -181,7 +218,10 @@ public sealed class ThemedComboBox : Control
     protected override void Dispose(bool disposing)
     {
         if (disposing)
+        {
             popup?.Dispose();
+            arrowTimer.Dispose();
+        }
         base.Dispose(disposing);
     }
 
@@ -214,10 +254,12 @@ public sealed class ThemedComboBox : Control
             WheelRouter.ClearModal(newPopup);
             popup = null;
             lastPopupClosedAt = Environment.TickCount64;
+            AnimateArrowTo(ArrowClosedAngle);
             Invalidate();
         };
 
         popup = newPopup;
+        AnimateArrowTo(ArrowOpenAngle);
 
         WheelRouter.SetModal(newPopup, newPopup.HandleWheel);
         Invalidate();
