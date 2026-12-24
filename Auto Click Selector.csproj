@@ -13,6 +13,7 @@
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <LangVersion>latest</LangVersion>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <PlaywrightPlatform>win</PlaywrightPlatform>
   </PropertyGroup>
 
   <ItemGroup>
