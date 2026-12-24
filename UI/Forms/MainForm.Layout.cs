@@ -56,11 +56,15 @@ public sealed partial class MainForm
     private ToggleSwitch toggleKeyword = null!;
     private Label lblKeywordState = null!;
 
-    private ToggleSwitch toggleMinimizeToTray = null!;
     private ToggleSwitch toggleCloseToTray = null!;
     private ToggleSwitch toggleNotifications = null!;
     private ToggleSwitch toggleGlobalHotkeys = null!;
-    private ToggleSwitch toggleAvoidDuplicate = null!;
+    private SectionCard connectionCard = null!;
+    private SectionCard selectorCard = null!;
+    private SectionCard runCard = null!;
+    private SectionCard keywordCard = null!;
+    private SectionCard videoCard = null!;
+    private SectionCard settingsCard = null!;
 
     private LogView logView = null!;
 
@@ -217,13 +221,19 @@ public sealed partial class MainForm
         var left = CreateStack();
         var right = CreateStack();
 
-        AddToStack(left, BuildConnectionCard(), new Padding(0, 0, 10, 16));
-        AddToStack(left, BuildSelectorCard(), new Padding(0, 0, 10, 0));
+        connectionCard = BuildConnectionCard();
+        selectorCard = BuildSelectorCard();
+        AddToStack(left, connectionCard, new Padding(0, 0, 10, 16));
+        AddToStack(left, selectorCard, new Padding(0, 0, 10, 0));
 
-        AddToStack(right, BuildRunCard(), new Padding(10, 0, 0, 16));
-        AddToStack(right, BuildKeywordCard(), new Padding(10, 0, 0, 16));
-        AddToStack(right, BuildVideoCard(), new Padding(10, 0, 0, 16));
-        AddToStack(right, BuildSettingsCard(), new Padding(10, 0, 0, 0));
+        runCard = BuildRunCard();
+        keywordCard = BuildKeywordCard();
+        videoCard = BuildVideoCard();
+        settingsCard = BuildSettingsCard();
+        AddToStack(right, runCard, new Padding(10, 0, 0, 16));
+        AddToStack(right, keywordCard, new Padding(10, 0, 0, 16));
+        AddToStack(right, videoCard, new Padding(10, 0, 0, 16));
+        AddToStack(right, settingsCard, new Padding(10, 0, 0, 0));
 
         bodyColumns = new TableLayoutPanel
         {
@@ -392,21 +402,14 @@ public sealed partial class MainForm
         card.AddRow(toggleKeyword);
 
         lblKeywordState = CreateLabel(string.Empty, UiTheme.Body, UiTheme.TextMuted, 6);
-        card.AddRow(lblKeywordState);
+        card.AddRow(lblKeywordState, 0);
 
-        card.AddRow(CreateHint(
-            "Khi thấy từ khóa trên màn hình, ứng dụng bấm Selector ở mục 2 để chuyển sang video tiếp theo. " +
-            "Chỉ tính chữ đang hiển thị trong khung nhìn."), 0);
         return card;
     }
 
     private SectionCard BuildSettingsCard()
     {
         var card = new SectionCard("6. Cài đặt");
-
-        toggleMinimizeToTray = CreateSettingToggle(
-            "Thu nhỏ xuống khay khi chạy", ToggleMinimizeToTray_CheckedChanged);
-        card.AddRow(toggleMinimizeToTray);
 
         toggleCloseToTray = CreateSettingToggle(
             "Thoát xuống khay khi bấm X", ToggleCloseToTray_CheckedChanged);
@@ -418,11 +421,7 @@ public sealed partial class MainForm
 
         toggleGlobalHotkeys = CreateSettingToggle(
             "Phím tắt toàn cục (F6/F7/F8)", ToggleGlobalHotkeys_CheckedChanged);
-        card.AddRow(toggleGlobalHotkeys);
-
-        toggleAvoidDuplicate = CreateSettingToggle(
-            "Bỏ qua click trùng khi phần tử không đổi", ToggleAvoidDuplicate_CheckedChanged);
-        card.AddRow(toggleAvoidDuplicate, 0);
+        card.AddRow(toggleGlobalHotkeys, 0);
         return card;
     }
 
