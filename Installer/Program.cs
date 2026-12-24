@@ -81,7 +81,7 @@ internal sealed class InstallerForm : Form
         layout.Controls.Add(progress, 0, 2);
         layout.SetColumnSpan(progress, 3);
         layout.Controls.Add(installButton, 2, 3);
-        installButton.Click += async (_, _) => await InstallAsync();
+        installButton.Click += InstallButtonClick;
         Controls.Add(layout);
     }
 
