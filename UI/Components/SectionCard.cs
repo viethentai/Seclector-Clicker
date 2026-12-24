@@ -93,6 +93,38 @@ public sealed class SectionCard : TableLayoutPanel
         AddRowInternal(control, SizeType.Percent, 100);
     }
 
+    // Cắt nội dung theo đường bo tròn để góc của các control con không vượt ra ngoài viền.
+    private Region? clipRegion;
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        UpdateClipRegion();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            clipRegion?.Dispose();
+
+        base.Dispose(disposing);
+    }
+
+    private void UpdateClipRegion()
+    {
+        if (ClientSize.Width <= 0 || ClientSize.Height <= 0)
+            return;
+
+        using GraphicsPath path = UiDrawing.RoundedRectangle(
+            new RectangleF(0f, 0f, Width, Height),
+            CornerRadius);
+
+        Region? previous = clipRegion;
+        clipRegion = new Region(path);
+        Region = clipRegion;
+        previous?.Dispose();
+    }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
