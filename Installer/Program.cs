@@ -18,34 +18,71 @@ internal static class Program
 
 internal sealed class RoundedButton : Button
 {
-    protected override void OnResize(EventArgs e)
+    public RoundedButton()
     {
-        base.OnResize(e);
-        if (Width < 2 || Height < 2) return;
-        int radius = Math.Min(10, Height / 3), d = radius * 2;
-        using var path = new GraphicsPath();
-        path.AddArc(0, 0, d, d, 180, 90); path.AddArc(Width - d - 1, 0, d, d, 270, 90);
-        path.AddArc(Width - d - 1, Height - d - 1, d, d, 0, 90); path.AddArc(0, Height - d - 1, d, d, 90, 90);
-        path.CloseFigure(); Region = new Region(path);
+        // Use the standard WinForms flat button renderer: square corners,
+        // with no custom rounded-path painting or window region clipping.
+        FlatStyle = FlatStyle.Flat;
+        UseVisualStyleBackColor = false;
+        FlatAppearance.BorderSize = 0;
+        TabStop = true;
     }
 }
 
 internal sealed class LanguagePicker : Form
 {
     public bool English => language.SelectedIndex == 1;
-    private readonly ComboBox language = new() { DropDownStyle=ComboBoxStyle.DropDownList, Font=new Font("Segoe UI",10F), Width=320, Height=34 };
+
+    private readonly ComboBox language = new()
+    {
+        DropDownStyle = ComboBoxStyle.DropDownList,
+        Font = new Font("Segoe UI", 9F),
+        Width = 214,
+        Height = 25,
+        IntegralHeight = true,
+        DropDownHeight = 280
+    };
+
     public LanguagePicker()
     {
-        Text="Seclector-Clicker Setup"; ClientSize=new Size(520,214); FormBorderStyle=FormBorderStyle.FixedDialog;
-        MaximizeBox=false; MinimizeBox=false; StartPosition=FormStartPosition.CenterScreen; BackColor=Color.White;
-        Font=new Font("Segoe UI",9F); Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        Controls.Add(new Label { Text="Vui lòng chọn ngôn ngữ cho Seclector-Clicker.\nPlease select a language for Seclector-Clicker.",
-            Location=new Point(24,24), Size=new Size(470,48), ForeColor=Color.FromArgb(28,39,57), Font=new Font("Segoe UI",9.5F) });
-        language.Items.AddRange(new object[]{"Tiếng Việt","English"}); language.SelectedIndex=0; language.Location=new Point(24,98); Controls.Add(language);
-        var ok=new RoundedButton { Text="OK", Location=new Point(366,96), Size=new Size(126,38), BackColor=Color.FromArgb(37,99,235),
-            ForeColor=Color.White, FlatStyle=FlatStyle.Flat, Font=new Font("Segoe UI Semibold",10F), Cursor=Cursors.Hand };
-        ok.FlatAppearance.BorderSize=0; ok.Click+=(_,_)=>{ DialogResult=DialogResult.OK; Close(); }; Controls.Add(ok);
-        AcceptButton=ok; CancelButton=ok;
+        Text = "Seclector-Clicker Setup";
+        ClientSize = new Size(350, 100);
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = false;
+        MinimizeBox = false;
+        ShowInTaskbar = true;
+        StartPosition = FormStartPosition.CenterScreen;
+        BackColor = SystemColors.Control;
+        Font = new Font("Segoe UI", 9F);
+        Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+
+        Controls.Add(new Label
+        {
+            Text = "Vui lòng chọn ngôn ngữ để sử dụng trong quá trình cài đặt.",
+            Location = new Point(12, 15),
+            Size = new Size(326, 42),
+            ForeColor = SystemColors.ControlText,
+            Font = new Font("Segoe UI", 9F)
+        });
+
+        language.Items.AddRange(new object[] { "Tiếng Việt", "English" });
+        language.SelectedIndex = 0;
+        language.Location = new Point(12, 60);
+        Controls.Add(language);
+
+        var ok = new Button
+        {
+            Text = "OK",
+            Location = new Point(257, 60),
+            Size = new Size(81, 26),
+            FlatStyle = FlatStyle.Standard,
+            UseVisualStyleBackColor = true
+        };
+        ok.Click += (_, _) => { DialogResult = DialogResult.OK; Close(); };
+        Controls.Add(ok);
+
+        AcceptButton = ok;
+        CancelButton = ok;
     }
 }
 
@@ -95,8 +132,8 @@ internal sealed class InstallerForm : Form
         Font = new Font("Segoe UI", 10F)
     };
 
-    private readonly CheckBox startShortcut = new() { Checked=true, AutoSize=true, ForeColor=Ink, Font=new Font("Segoe UI",10F), Margin=new Padding(2,8,0,0) };
-    private readonly CheckBox uninstallEntry = new() { Checked=true, AutoSize=true, ForeColor=Ink, Font=new Font("Segoe UI",10F), Margin=new Padding(2,8,0,0) };
+    private readonly CheckBox startShortcut = new() { Checked = true, AutoSize = true, ForeColor = Ink, Font = new Font("Segoe UI", 10F), Margin = new Padding(2, 8, 0, 0) };
+    private readonly CheckBox uninstallEntry = new() { Checked = true, AutoSize = true, ForeColor = Ink, Font = new Font("Segoe UI", 10F), Margin = new Padding(2, 8, 0, 0) };
 
     private readonly RoundedButton primaryButton = new()
     {
@@ -141,195 +178,199 @@ internal sealed class InstallerForm : Form
 
     private void BuildLayout()
     {
-        var shell = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
-            Margin = Padding.Empty,
-            Padding = Padding.Empty
-        };
-        shell.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 248));
-        shell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        Controls.Add(shell);
+        ClientSize = new Size(760, 500);
+        MinimumSize = MaximumSize = new Size(760, 500);
 
-        var sidebar = new Panel { Dock = DockStyle.Fill, BackColor = Ink, Padding = new Padding(30, 32, 24, 24) };
-        shell.Controls.Add(sidebar, 0, 0);
+        var header = new Panel
+        {
+            Dock = DockStyle.Top,
+            Height = 104,
+            BackColor = Color.White,
+            Padding = new Padding(30, 20, 30, 16)
+        };
+        Controls.Add(header);
 
         var appIcon = new PictureBox
         {
-            Size = new Size(60, 60),
+            Size = new Size(56, 56),
             SizeMode = PictureBoxSizeMode.Zoom,
             Image = Icon?.ToBitmap(),
-            Location = new Point(30, 34)
+            Location = new Point(30, 22)
         };
-        sidebar.Controls.Add(appIcon);
+        header.Controls.Add(appIcon);
 
-        sidebar.Controls.Add(new Label
+        header.Controls.Add(new Label
         {
-            Text = "Seclector-Clicker",
-            ForeColor = Color.White,
-            Font = new Font("Segoe UI Semibold", 16F),
+            Text = T("Cài đặt Seclector-Clicker", "Seclector-Clicker Setup"),
             AutoSize = true,
-            Location = new Point(30, 112)
+            ForeColor = Ink,
+            Font = new Font("Segoe UI Semibold", 17F),
+            Location = new Point(102, 23)
         });
-
-        sidebar.Controls.Add(new Label
+        header.Controls.Add(new Label
         {
-            Text = "Trình cài đặt Windows",
-            ForeColor = Color.FromArgb(185, 198, 216),
-            Font = new Font("Segoe UI", 10F),
+            Text = T("Trình hướng dẫn cài đặt", "Installation wizard"),
             AutoSize = true,
-            Location = new Point(32, 149)
-        });
-
-        sidebar.Controls.Add(new Label
-        {
-            Text = "✓  Cài đặt ngoại tuyến\n\n✓  Đã kèm .NET Runtime\n\n✓  Đã kèm driver trình duyệt",
-            ForeColor = Color.FromArgb(226, 233, 242),
+            ForeColor = Muted,
             Font = new Font("Segoe UI", 9.5F),
-            AutoSize = true,
-            Location = new Point(32, 220)
+            Location = new Point(104, 57)
         });
+
+        var separator = new Panel
+        {
+            Dock = DockStyle.Top,
+            Height = 1,
+            BackColor = Color.FromArgb(224, 229, 236)
+        };
+        Controls.Add(separator);
 
         var content = new Panel
         {
             Dock = DockStyle.Fill,
             BackColor = Color.White,
-            Padding = new Padding(40, 32, 40, 24)
+            Padding = new Padding(42, 28, 42, 20)
         };
-        shell.Controls.Add(content, 1, 0);
-
-        var body = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 11,
-            Margin = Padding.Empty,
-            Padding = Padding.Empty
-        };
-        body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        body.RowStyles.Add(new RowStyle(SizeType.Absolute, 20));
-        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        body.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-
-        body.Controls.Add(new Label
-        {
-            Text = T("Cài đặt Seclector-Clicker", "Install Seclector-Clicker"),
-            AutoSize = true,
-            ForeColor = Ink,
-            Font = new Font("Segoe UI Semibold", 20F),
-            Margin = new Padding(0, 2, 0, 0)
-        }, 0, 0);
-
-        body.Controls.Add(new Label
-        {
-            Text = T("Chọn thư mục cài đặt. Bạn có thể đổi thư mục trước khi tiếp tục.", "Choose where to install the app. You can change this folder before continuing."),
-            AutoSize = false,
-            Dock = DockStyle.Fill,
-            Height = 42,
-            ForeColor = Muted,
-            Font = new Font("Segoe UI", 10F),
-            Margin = new Padding(2, 8, 0, 0)
-        }, 0, 1);
-
-        body.Controls.Add(new Label
-        {
-            Text = T("Thư mục cài đặt", "Installation folder"),
-            AutoSize = true,
-            ForeColor = Ink,
-            Font = new Font("Segoe UI Semibold", 10F),
-            Margin = new Padding(2, 0, 0, 7)
-        }, 0, 3);
-
-        var folderRow = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
-            Margin = new Padding(0, 0, 0, 0),
-            Padding = Padding.Empty
-        };
-        folderRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        folderRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 102));
-        installPath.Dock = DockStyle.Fill;
-        installPath.Margin = new Padding(2, 0, 12, 0);
-        folderRow.Controls.Add(installPath, 0, 0);
-
-        var browseButton = new RoundedButton
-        {
-            Text = T("Chọn…", "Browse…"),
-            Dock = DockStyle.Fill,
-            FlatStyle = FlatStyle.Flat,
-            ForeColor = Ink,
-            BackColor = Color.White,
-            Font = new Font("Segoe UI", 9.5F),
-            Cursor = Cursors.Hand,
-            Margin = Padding.Empty
-        };
-        browseButton.FlatAppearance.BorderColor = Color.FromArgb(205, 214, 225);
-        browseButton.Click += Browse;
-        folderRow.Controls.Add(browseButton, 1, 0);
-        body.Controls.Add(folderRow, 0, 4);
-
-        desktopShortcut.Margin = new Padding(2, 17, 0, 0);
-        desktopShortcut.Text = T("Tạo lối tắt trên màn hình Desktop", "Create a desktop shortcut");
-        body.Controls.Add(desktopShortcut, 0, 5);
-
-        startShortcut.Text = T("Tạo lối tắt trong Menu Bắt đầu", "Create a Start Menu shortcut");
-        uninstallEntry.Text = T("Tạo mục gỡ cài đặt trong Cài đặt Windows", "Add an uninstall entry in Windows Settings");
-        body.Controls.Add(startShortcut, 0, 6);
-        body.Controls.Add(uninstallEntry, 0, 7);
-
-
-        status.ForeColor = Muted;
-        status.Text = "Bộ cài đã kèm ứng dụng và driver trình duyệt cho Windows.";
-        status.Margin = new Padding(2, 0, 0, 5);
-        status.Text = T("Bộ cài đã kèm ứng dụng và driver trình duyệt cho Windows.", "The app and Windows browser driver are included.");
-        body.Controls.Add(status, 0, 9);
-        progress.Dock = DockStyle.Fill;
-        progress.Height = 10;
-        progress.Margin = new Padding(2, 0, 0, 0);
-        body.Controls.Add(progress, 0, 10);
+        Controls.Add(content);
 
         var footer = new Panel
         {
             Dock = DockStyle.Bottom,
-            Height = 70,
-            BackColor = Surface,
-            Padding = new Padding(0, 14, 0, 0)
+            Height = 76,
+            BackColor = Color.FromArgb(246, 247, 249),
+            Padding = new Padding(30, 17, 30, 14)
         };
-
-        var actions = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Right,
-            Width = 245,
-            Height = 54,
-            FlowDirection = FlowDirection.RightToLeft,
-            WrapContents = false,
-            Padding = Padding.Empty,
-            Margin = Padding.Empty
-        };
-        primaryButton.Text = T("Cài đặt", "Install");
-        primaryButton.Margin = Padding.Empty;
-        primaryButton.FlatAppearance.BorderSize = 0;
-        cancelButton.Text = T("Hủy", "Cancel");
-        cancelButton.Margin = new Padding(0, 0, 12, 0);
-        actions.Controls.Add(primaryButton);
-        actions.Controls.Add(cancelButton);
-        footer.Controls.Add(actions);
-
-        content.Controls.Add(body);
-        content.Controls.Add(footer);
+        Controls.Add(footer);
         footer.BringToFront();
+
+        var title = new Label
+        {
+            Text = T("Chọn vị trí cài đặt", "Choose Install Location"),
+            AutoSize = true,
+            ForeColor = Ink,
+            Font = new Font("Segoe UI Semibold", 15F),
+            Location = new Point(42, 27)
+        };
+        content.Controls.Add(title);
+
+        var description = new Label
+        {
+            Text = T(
+                "Chọn thư mục để cài Seclector-Clicker, sau đó nhấn Cài đặt để tiếp tục.",
+                "Choose the folder where Seclector-Clicker should be installed, then select Install to continue."),
+            AutoSize = false,
+            Size = new Size(630, 42),
+            ForeColor = Muted,
+            Font = new Font("Segoe UI", 9.5F),
+            Location = new Point(44, 62)
+        };
+        content.Controls.Add(description);
+
+        content.Controls.Add(new Label
+        {
+            Text = T("Thư mục đích", "Destination folder"),
+            AutoSize = true,
+            ForeColor = Ink,
+            Font = new Font("Segoe UI Semibold", 9.5F),
+            Location = new Point(44, 126)
+        });
+
+        installPath.Location = new Point(44, 151);
+        installPath.Size = new Size(540, 30);
+        installPath.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        content.Controls.Add(installPath);
+
+        var browseButton = new Button
+        {
+            Text = T("Duyệt…", "Browse…"),
+            Location = new Point(594, 150),
+            Size = new Size(82, 30),
+            Anchor = AnchorStyles.Top | AnchorStyles.Right,
+            FlatStyle = FlatStyle.Standard,
+            UseVisualStyleBackColor = true,
+            Cursor = Cursors.Hand
+        };
+        browseButton.Click += Browse;
+        content.Controls.Add(browseButton);
+
+        var optionsTitle = new Label
+        {
+            Text = T("Tùy chọn bổ sung", "Additional options"),
+            AutoSize = true,
+            ForeColor = Ink,
+            Font = new Font("Segoe UI Semibold", 9.5F),
+            Location = new Point(44, 205)
+        };
+        content.Controls.Add(optionsTitle);
+
+        desktopShortcut.Text = T("Tạo lối tắt trên màn hình Desktop", "Create a desktop shortcut");
+        desktopShortcut.Location = new Point(44, 232);
+        desktopShortcut.Margin = Padding.Empty;
+        content.Controls.Add(desktopShortcut);
+
+        startShortcut.Text = T("Tạo lối tắt trong Menu Bắt đầu", "Create a Start Menu shortcut");
+        startShortcut.Location = new Point(44, 261);
+        startShortcut.Margin = Padding.Empty;
+        content.Controls.Add(startShortcut);
+
+        uninstallEntry.Text = T("Thêm mục gỡ cài đặt trong Windows Settings", "Add an entry to Windows Settings for uninstall");
+        uninstallEntry.Location = new Point(44, 290);
+        uninstallEntry.Margin = Padding.Empty;
+        content.Controls.Add(uninstallEntry);
+
+        status.AutoSize = false;
+        status.Location = new Point(44, 348);
+        status.Size = new Size(630, 22);
+        status.ForeColor = Muted;
+        status.Font = new Font("Segoe UI", 9F);
+        status.Text = T(
+            "Bộ cài ngoại tuyến đã bao gồm ứng dụng và các thành phần cần thiết.",
+            "The offline installer includes the app and its required components.");
+        content.Controls.Add(status);
+
+        progress.Location = new Point(44, 378);
+        progress.Size = new Size(630, 12);
+        progress.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+        progress.Visible = false;
+        content.Controls.Add(progress);
+
+        var footerNote = new Label
+        {
+            Text = T("Seclector-Clicker", "Seclector-Clicker"),
+            AutoSize = true,
+            ForeColor = Muted,
+            Font = new Font("Segoe UI", 8.5F),
+            Location = new Point(30, 27)
+        };
+        footer.Controls.Add(footerNote);
+
+        primaryButton.Text = T("Cài đặt", "Install");
+        primaryButton.Size = new Size(112, 36);
+        primaryButton.Location = new Point(488, 19);
+        primaryButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        primaryButton.FlatAppearance.BorderSize = 0;
+        primaryButton.FlatStyle = FlatStyle.Flat;
+        primaryButton.UseVisualStyleBackColor = false;
+        primaryButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(29, 78, 216);
+        primaryButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(30, 64, 175);
+        primaryButton.BackColor = Accent;
+        primaryButton.ForeColor = Color.White;
+        primaryButton.Font = new Font("Segoe UI Semibold", 9.5F);
+
+        cancelButton.Text = T("Hủy", "Cancel");
+        cancelButton.Size = new Size(94, 36);
+        cancelButton.Location = new Point(608, 19);
+        cancelButton.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        cancelButton.FlatStyle = FlatStyle.Flat;
+        cancelButton.UseVisualStyleBackColor = false;
+        cancelButton.BackColor = Color.White;
+        cancelButton.ForeColor = Ink;
+        cancelButton.FlatAppearance.BorderSize = 1;
+        cancelButton.FlatAppearance.BorderColor = Color.FromArgb(210, 216, 225);
+        cancelButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(242, 245, 249);
+        cancelButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(230, 235, 242);
+
+        footer.Controls.Add(primaryButton);
+        footer.Controls.Add(cancelButton);
     }
 
     private void Browse(object? sender, EventArgs e)
@@ -508,7 +549,7 @@ internal sealed class InstallerForm : Form
         shortcut.Save();
     }
 
-    private static GraphicsPath Rounded(Rectangle b, int r) { int d=r*2; var p=new GraphicsPath(); p.AddArc(b.X,b.Y,d,d,180,90); p.AddArc(b.Right-d,b.Y,d,d,270,90); p.AddArc(b.Right-d,b.Bottom-d,d,d,0,90); p.AddArc(b.X,b.Bottom-d,d,d,90,90); p.CloseFigure(); return p; }
+    private static GraphicsPath Rounded(Rectangle b, int r) { int d = r * 2; var p = new GraphicsPath(); p.AddArc(b.X, b.Y, d, d, 180, 90); p.AddArc(b.Right - d, b.Y, d, d, 270, 90); p.AddArc(b.Right - d, b.Bottom - d, d, d, 0, 90); p.AddArc(b.X, b.Bottom - d, d, d, 90, 90); p.CloseFigure(); return p; }
     private static void RemoveUninstallerEntry() { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\Seclector-Clicker", false); }
 
     private static void RemoveDesktopShortcut()
