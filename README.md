@@ -23,7 +23,7 @@ theo chu kỳ, hoặc tự chuyển video khi thấy từ khóa quảng cáo.
 - **Click khi có từ khóa**: theo dõi chữ đang hiển thị trong khung nhìn (kể cả trong iframe và shadow DOM);
   khi thấy từ khóa thì bấm Selector để chuyển video, nếu không thấy nút thì dùng phím mũi tên xuống.
   Từ khóa không phân biệt hoa/thường và dấu tiếng Việt.
-- **Điều khiển video (mục 4)**: xem thanh tiến trình của video đang phát trên tab đã chọn, kéo để tua,
+- **Điều khiển video (mục 5)**: xem thanh tiến trình của video đang phát trên tab đã chọn, kéo để tua,
   bấm để tạm dừng/tiếp tục, lùi/tới 10 giây. Bật **Tự click Selector khi hết video** để ứng dụng bấm
   Selector ở mục 2 khi video kết thúc, chuyển sang video tiếp theo. Tiến trình video chỉ được theo dõi khi bật
   công tắc này.
@@ -89,7 +89,8 @@ Seclector-Clicker/
 │   │   ├── MainForm.cs              Logic và điều phối sự kiện
 │   │   ├── MainForm.Layout.cs       Dựng bố cục và control
 │   │   ├── MainForm.Connection.cs   Mục 1: nút Hủy inject, ngắt kết nối trình duyệt
-│   │   └── MainForm.Video.cs        Mục 4: thanh tiến trình video, nút tua/tạm dừng, tự chuyển video
+│   │   ├── MainForm.Video.cs        Mục 5: thanh tiến trình video, nút tua/tạm dừng, tự chuyển video
+│   │   └── MainForm.Selector.cs      Mục 2: dialog sửa tên và CSS Selector đã lưu
 │   ├── Controls/                    Control tùy chỉnh (tự vẽ theo bảng màu), gồm VideoProgressBar
 │   ├── Components/                  Thẻ nhóm, điều hướng con lăn
 │   └── Themes/                      Màu sắc, font, theme
@@ -145,14 +146,14 @@ lên nhánh `update` hoặc `security-hardening`, khi mở pull request vào `ma
 ## Hướng dẫn sử dụng nhanh
 
 1. Chọn trình duyệt trong ô **Chọn trình duyệt** (nút `...` để trỏ tới tệp `.exe` khác).
-2. Bấm **Mở trình duyệt** (hoặc mở sẵn trình duyệt với cổng `9222` rồi bấm **Quét tab**).
+2. Bấm **Mở trình duyệt** (hoặc mở sẵn trình duyệt với cổng `9222` rồi bấm **Quét tab**; sau lần đầu nút đổi thành **Quét lại Tab**).
 3. Chọn tab cần điều khiển trong danh sách **Tab đang điều khiển**.
 4. Bấm **Chọn phần tử**, bấm vào phần tử trên trang, rồi bấm **Kiểm tra**.
 5. Đặt khoảng nghỉ (tối thiểu 0,2 theo đơn vị đã chọn là giây hoặc phút) và thời gian chờ (1 đến 600 giây),
    bấm **Bắt đầu** (F6). Bấm **Dừng** (F7) để kết thúc.
 6. Để tự chuyển video khi gặp quảng cáo: nhập từ khóa (cách nhau bằng dấu phẩy hoặc chấm phẩy) và bật
    **Bật theo dõi từ khóa**. Nút **Click 1 lần** (F8) vẫn dùng được trong khi theo dõi từ khóa.
-   Nút **Xem chữ hiển thị** liệt kê chữ đang thấy trên trang (★ là khớp từ khóa) để chọn từ khóa cho đúng.
+   Nút **Xem chữ hiển thị** (cạnh ô từ khóa, mục 4) liệt kê chữ đang thấy trên trang (★ là khớp từ khóa) để chọn từ khóa cho đúng.
 
 ## Phím tắt
 
@@ -183,12 +184,12 @@ với danh sách trống.
 
 | Thông báo trong nhật ký | Nguyên nhân và cách xử lý |
 |-------------------------|---------------------------|
-| Không tìm thấy trình duyệt hợp lệ đang mở cổng kết nối 9222 | Chưa có trình duyệt mở cổng debug. Bấm **Mở trình duyệt** rồi **Quét tab**. |
+| Không tìm thấy trình duyệt hợp lệ đang mở cổng kết nối 9222 | Chưa có trình duyệt mở cổng debug. Bấm **Mở trình duyệt** rồi **Quét tab** (sau lần đầu, nút này đổi thành **Quét lại Tab**). |
 | Cổng 9222 đang thuộc trình duyệt không khớp lựa chọn hiện tại | Một trình duyệt khác đang giữ cổng 9222. Đóng nó, hoặc chọn đúng loại trình duyệt trong danh sách. |
 | Trình duyệt đang chạy nhưng chưa mở cổng kết nối | Trình duyệt đã mở sẵn mà không có cổng debug. Ứng dụng sẽ hỏi có đóng để mở lại không (tab chưa lưu có thể mất). Nếu trình duyệt chạy nền (biểu tượng ở khay), hãy thoát hẳn rồi thử lại. |
 | Đã gọi lệnh mở nhưng cổng kết nối chưa sẵn sàng | Trình duyệt còn chạy nền từ phiên trước, hoặc phiên bản Chromium mới không bật cổng gỡ lỗi với hồ sơ mặc định (xem phần lưu ý bên dưới). |
 | Cổng 9222 đã mở nhưng danh tính trình duyệt không khớp lựa chọn | Nhật ký in ra `Browser` và `User-Agent` của trình duyệt đang giữ cổng. Chọn đúng loại trình duyệt, hoặc chọn **Trình duyệt khác** để bỏ qua bước nhận diện. |
-| Không thấy video đang phát trên tab này | Tab đang chọn không có thẻ `<video>` có dữ liệu. Mở trang có video, hoặc chọn lại đúng tab rồi bấm **Quét tab**. Nếu video nằm trong player không dùng thẻ `<video>`, chức năng này không hỗ trợ. |
+| Không thấy video đang phát trên tab này | Tab đang chọn không có thẻ `<video>` có dữ liệu. Mở trang có video, hoặc chọn lại đúng tab rồi bấm **Quét lại Tab**. Nếu video nằm trong player không dùng thẻ `<video>`, chức năng này không hỗ trợ. |
 | Không điều khiển được video | Trang đang chuyển hướng hoặc trình duyệt chặn tự phát. Bấm **Tiếp tục** lại sau vài giây, hoặc bấm trực tiếp trong trang lần đầu. |
 | Video đã hết nhưng chưa có Selector ở mục 2 để chuyển video | Nhập hoặc chọn Selector ở mục 2 trước khi bật **Tự click Selector khi hết video**. |
 | Chưa bấm được Selector khi video hết. ... | Dòng sau "Chưa bấm được" nêu lý do cụ thể: không có phần tử khớp (chọn lại Selector), phần tử bị ẩn, bị vô hiệu hóa, hoặc bị lớp phủ che. Xem chi tiết lỗi trong phần cuối dòng. |
@@ -201,7 +202,7 @@ với danh sách trống.
 - Nhật ký chỉ ghi domain và đường dẫn trang, không ghi query string, để tránh lộ token hay tham số phiên.
 - Từ Chromium 136, trình duyệt có thể bỏ qua `--remote-debugging-port` khi dùng hồ sơ (user data dir)
   mặc định. Nếu **Mở trình duyệt** luôn báo cổng chưa sẵn sàng, hãy tự mở trình duyệt với hồ sơ riêng rồi
-  bấm **Quét tab**, ví dụ:
+  bấm **Quét tab** (hoặc **Quét lại Tab**), ví dụ:
 
   ```
   "C:\Đường dẫn\trình duyệt.exe" --remote-debugging-port=9222 --user-data-dir="C:\Temp\acs-profile"
