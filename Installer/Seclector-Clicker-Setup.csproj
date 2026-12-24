@@ -8,5 +8,9 @@
     <AssemblyName>Seclector-Clicker-Setup</AssemblyName>
     <RootNamespace>SeclectorClickerSetup</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <PayloadZip Condition="'$(PayloadZip)' == ''">$(MSBuildProjectDirectory)\..\Seclector-Clicker-win-x64.zip</PayloadZip>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(PayloadZip)" LogicalName="SeclectorClickerSetup.payload.zip" />
+  </ItemGroup>
 </Project>
