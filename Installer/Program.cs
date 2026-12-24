@@ -10,8 +10,30 @@ internal static class Program
     private static void Main()
     {
         ApplicationConfiguration.Initialize();
-        Application.Run(new InstallerForm());
+        using var picker = new LanguagePicker();
+        if (picker.ShowDialog() == DialogResult.OK) Application.Run(new InstallerForm(picker.English));
     }
+}
+
+internal sealed class LanguagePicker : Form
+{
+    public bool English { get; private set; }
+    public LanguagePicker()
+    {
+        Text = "Seclector-Clicker Setup"; ClientSize = new Size(500, 280); FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = false; MinimizeBox = false; StartPosition = FormStartPosition.CenterScreen; BackColor = Color.White;
+        Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        Controls.Add(new Label { Text = "Choose your language / Chọn ngôn ngữ", Dock = DockStyle.Top, Height = 115, TextAlign = ContentAlignment.BottomCenter, Font = new Font("Segoe UI Semibold", 18F), ForeColor = Color.FromArgb(28,39,57) });
+        Controls.Add(new Label { Text = "Select a language to continue / Chọn ngôn ngữ để tiếp tục", Dock = DockStyle.Top, Height = 55, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 10F), ForeColor = Color.FromArgb(101,115,134) });
+        var row = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 90, Padding = new Padding(48,15,0,0), WrapContents = false };
+        var vi = ButtonFor("Tiếng Việt"); var en = ButtonFor("English");
+        vi.Click += (_,_) => { English = false; DialogResult = DialogResult.OK; Close(); };
+        en.Click += (_,_) => { English = true; DialogResult = DialogResult.OK; Close(); };
+        row.Controls.Add(vi); row.Controls.Add(en); Controls.Add(row); ApplyCorners();
+    }
+    private static Button ButtonFor(string text) { var b = new Button { Text=text, Width=180, Height=48, BackColor=Color.FromArgb(37,99,235), ForeColor=Color.White, FlatStyle=FlatStyle.Flat, Font=new Font("Segoe UI Semibold",11F), Margin=new Padding(0,0,20,0) }; b.FlatAppearance.BorderSize=0; return b; }
+    protected override void OnResize(EventArgs e) { base.OnResize(e); ApplyCorners(); }
+    private void ApplyCorners() { if (Width>0 && Height>0) { using var p=Rounded(ClientRectangle,14); Region=new Region(p); } }
 }
 
 internal sealed class InstallerForm : Form
@@ -21,6 +43,8 @@ internal sealed class InstallerForm : Form
     private static readonly Color Accent = Color.FromArgb(37, 99, 235);
     private static readonly Color Surface = Color.FromArgb(246, 248, 251);
 
+    private readonly bool english;
+    private string T(string vi, string en) => english ? en : vi;
     private readonly TextBox installPath = new()
     {
         Text = Path.Combine(
@@ -58,6 +82,9 @@ internal sealed class InstallerForm : Form
         Font = new Font("Segoe UI", 10F)
     };
 
+    private readonly CheckBox startShortcut = new() { Checked=true, AutoSize=true, ForeColor=Ink, Font=new Font("Segoe UI",10F), Margin=new Padding(2,8,0,0) };
+    private readonly CheckBox uninstallEntry = new() { Checked=true, AutoSize=true, ForeColor=Ink, Font=new Font("Segoe UI",10F), Margin=new Padding(2,8,0,0) };
+
     private readonly Button primaryButton = new()
     {
         Text = "Install",
@@ -80,9 +107,10 @@ internal sealed class InstallerForm : Form
         Cursor = Cursors.Hand
     };
 
-    public InstallerForm()
+    public InstallerForm(bool isEnglish)
     {
-        Text = "Cài đặt Seclector-Clicker";
+        english = isEnglish;
+        Text = T("Cài đặt Seclector-Clicker", "Seclector-Clicker Setup");
         ClientSize = new Size(840, 520);
         MinimumSize = new Size(840, 520);
         MaximumSize = new Size(840, 520);
@@ -94,6 +122,7 @@ internal sealed class InstallerForm : Form
         Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
 
         BuildLayout();
+        ApplyCorners();
         primaryButton.Click += InstallButtonClick;
         cancelButton.Click += (_, _) => Close();
     }
@@ -239,12 +268,16 @@ internal sealed class InstallerForm : Form
         body.Controls.Add(folderRow, 0, 4);
 
         desktopShortcut.Margin = new Padding(2, 17, 0, 0);
-        desktopShortcut.Text = "Tạo lối tắt trên màn hình Desktop";
+        desktopShortcut.Text = T("Tạo lối tắt trên màn hình Desktop", "Create a desktop shortcut");
         body.Controls.Add(desktopShortcut, 0, 5);
 
+        startShortcut.Text = T("Tạo lối tắt trong Menu Bắt đầu", "Create a Start Menu shortcut");
+        uninstallEntry.Text = T("Tạo mục gỡ cài đặt trong Cài đặt Windows", "Add an uninstall entry in Windows Settings");
+        body.Controls.Add(startShortcut, 0, 6);
+        body.Controls.Add(uninstallEntry, 0, 7);
         body.Controls.Add(new Label
         {
-            Text = "Lối tắt Menu Bắt đầu và mục gỡ cài đặt cũng sẽ được tạo.",
+            Text = T("Chọn các mục bổ sung bạn muốn tạo.", "Choose the additional items you want to create."),
             AutoSize = true,
             ForeColor = Muted,
             Font = new Font("Segoe UI", 9F),
@@ -278,10 +311,10 @@ internal sealed class InstallerForm : Form
             Padding = Padding.Empty,
             Margin = Padding.Empty
         };
-        primaryButton.Text = "Cài đặt";
+        primaryButton.Text = T("Cài đặt", "Install");
         primaryButton.Margin = Padding.Empty;
         primaryButton.FlatAppearance.BorderSize = 0;
-        cancelButton.Text = "Hủy";
+        cancelButton.Text = T("Hủy", "Cancel");
         cancelButton.Margin = new Padding(0, 0, 12, 0);
         actions.Controls.Add(primaryButton);
         actions.Controls.Add(cancelButton);
@@ -361,13 +394,14 @@ internal sealed class InstallerForm : Form
             if (!File.Exists(executable))
                 throw new InvalidDataException("Gói cài đặt không có tệp Auto Click Selector.exe.");
 
-            CreateStartMenuShortcut(executable, destination);
+            if (startShortcut.Checked) CreateStartMenuShortcut(executable, destination);
             if (desktopShortcut.Checked)
                 CreateDesktopShortcut(executable, destination);
             else
                 RemoveDesktopShortcut();
 
-            RegisterUninstaller(executable, destination);
+            if (uninstallEntry.Checked) RegisterUninstaller(executable, destination);
+            else RemoveUninstallerEntry();
             progress.Style = ProgressBarStyle.Blocks;
             progress.Value = 100;
             status.Text = "Cài đặt hoàn tất. Seclector-Clicker đã sẵn sàng.";
@@ -462,6 +496,11 @@ internal sealed class InstallerForm : Form
         shortcut.Description = "Start Seclector-Clicker";
         shortcut.Save();
     }
+
+    private static GraphicsPath Rounded(Rectangle b, int r) { int d=r*2; var p=new GraphicsPath(); p.AddArc(b.X,b.Y,d,d,180,90); p.AddArc(b.Right-d,b.Y,d,d,270,90); p.AddArc(b.Right-d,b.Bottom-d,d,d,0,90); p.AddArc(b.X,b.Bottom-d,d,d,90,90); p.CloseFigure(); return p; }
+    protected override void OnResize(EventArgs e) { base.OnResize(e); ApplyCorners(); }
+    private void ApplyCorners() { if (Width>0 && Height>0) { using var p=Rounded(ClientRectangle,14); Region=new Region(p); } }
+    private static void RemoveUninstallerEntry() { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\Seclector-Clicker", false); }
 
     private static void RemoveDesktopShortcut()
     {
