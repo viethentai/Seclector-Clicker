@@ -49,6 +49,7 @@ public sealed partial class MainForm
             BackColor = UiTheme.Surface,
             Font = UiTheme.Body
         };
+        dialog.HandleCreated += (_, _) => ApplyTitleBarTheme(dialog.Handle);
 
         var lblName = new Label
         {
