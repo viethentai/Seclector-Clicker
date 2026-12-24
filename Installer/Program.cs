@@ -91,7 +91,7 @@ internal sealed class InstallerForm : Form
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.White;
         Font = new Font("Segoe UI", 9F);
-        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
 
         BuildLayout();
         primaryButton.Click += InstallButtonClick;
