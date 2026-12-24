@@ -52,58 +52,35 @@ theo chu kỳ, hoặc tự chuyển video khi thấy từ khóa quảng cáo.
 - **Tự click Selector khi hết video** không dừng ứng dụng. Sau 3 lần bấm thất bại cho cùng một video,
   ứng dụng ngừng bấm cho video đó và chờ video mới.
 
-## Cấu trúc mã nguồn
+## Cấu trúc dự án
 
 ```
 Seclector-Clicker/
-├── .github/workflows/
-│   └── dotnet-build.yml             CI: build Release và chạy unit test trên Windows
-├── Core/
-│   ├── BrowserController.cs         Playwright: quét tab, mở tab, bấm, nhập chữ, đọc chữ
-│   ├── BrowserController.Video.cs   Playwright: đọc tiến trình video, play/pause, tua, bấm Selector khi hết video
-│   ├── SelectorClickException.cs    Lỗi bấm Selector kèm lý do đã diễn giải
-│   ├── BrowserLauncher.cs           Tìm, khởi chạy, đóng trình duyệt; nhận diện trình duyệt trên cổng debug
-│   ├── GlobalHotkey.cs              Đăng ký F6/F7/F8 toàn cục
-│   ├── SelectorRepository.cs        Đọc/ghi danh sách Selector đã lưu
-│   ├── SettingsStore.cs             Đọc/ghi app-settings.json
-│   ├── WindowActivator.cs           Win32: đưa cửa sổ trình duyệt lên trước
-│   ├── WindowsTheme.cs              Đọc chế độ sáng/tối mặc định của Windows
-│   └── SelectorWaitTimeoutException.cs
-├── Models/
-│   ├── AppSettings.cs               Toàn bộ cấu hình được lưu
-│   ├── BrowserTab.cs                Một tab trong trình duyệt
-│   ├── SelectorValidationResult.cs  Kết quả kiểm tra Selector
-│   ├── ActivityLevel.cs             Mức độ dòng nhật ký
-│   ├── VideoPlaybackState.cs        Trạng thái video: thời lượng, vị trí, đang phát/tạm dừng/đã hết
-│   └── KeywordState.cs              Trạng thái chức năng từ khóa
+├── .github/
+│   └── workflows/
+│       ├── dotnet-build.yml          CI: build ứng dụng và chạy unit test
+│       └── release.yml               Build Setup offline và phát hành GitHub Release
+├── Core/                             Kết nối Chromium/CDP, điều khiển trình duyệt, lưu cấu hình
+├── Installer/
+│   ├── Program.cs                    Giao diện Setup, giải nén ứng dụng và tạo shortcut
+│   └── Seclector-Clicker-Setup.csproj Dự án build Setup độc lập
+├── Models/                           Kiểu dữ liệu và trạng thái của ứng dụng
 ├── Properties/
-│   └── AssemblyInfo.cs              Cho phép dự án test truy cập thành phần internal
-├── Services/
-│   ├── AutoClickService.cs          Vòng lặp bấm Selector theo chu kỳ
-│   ├── KeywordWatcherService.cs     Vòng lặp theo dõi từ khóa và chuyển video
-│   ├── VideoAutoNextTracker.cs      Quyết định khi nào video đã hết, tránh bấm trùng, thử lại khi lỗi
-│   ├── SelectorDiagnosis.cs         Diễn giải lý do bấm Selector thất bại
-│   ├── VideoMonitorService.cs       Vòng lặp duy nhất theo dõi video (chỉ khi bật công tắc), bấm Selector khi hết video, gom mọi lệnh điều khiển video
-│   ├── Localization.cs              Bản dịch Việt → Anh cho giao diện
-│   ├── NotificationService.cs       Thông báo qua khay hệ thống
-│   └── TextFormatter.cs             Định dạng URL, từ khóa, thông báo lỗi
-├── UI/
-│   ├── Forms/
-│   │   ├── MainForm.cs              Logic và điều phối sự kiện
-│   │   ├── MainForm.Layout.cs       Dựng bố cục và control
-│   │   ├── MainForm.Connection.cs   Mục 1: nút Hủy inject, ngắt kết nối trình duyệt
-│   │   ├── MainForm.Video.cs        Mục 5: thanh tiến trình video, nút tua/tạm dừng, tự chuyển video
-│   │   └── MainForm.Selector.cs      Mục 2: dialog sửa tên và CSS Selector đã lưu
-│   ├── Controls/                    Control tùy chỉnh (tự vẽ theo bảng màu), gồm VideoProgressBar
-│   ├── Components/                  Thẻ nhóm, điều hướng con lăn
-│   └── Themes/                      Màu sắc, font, theme
+│   └── AssemblyInfo.cs               Cấp quyền truy cập thành phần internal cho test
 ├── Resources/
-│   └── icon.ico
+│   └── icon.ico                      Biểu tượng ứng dụng
+├── Services/                         Click tự động, theo dõi từ khóa/video, bản dịch và thông báo
+├── UI/
+│   ├── Components/                   Thành phần giao diện dùng chung
+│   ├── Controls/                     Các control tùy chỉnh
+│   ├── Forms/                        Cửa sổ chính và các phần giao diện
+│   └── Themes/                       Màu sắc, cách vẽ và giao diện sáng/tối
 ├── tests/
-│   └── AutoClickSelector.Tests/     Unit test (xUnit): nhận diện trình duyệt, tự chuyển video, lý do lỗi, định dạng thời gian
-├── Program.cs
-├── Auto Click Selector.csproj
-└── README.md
+│   └── AutoClickSelector.Tests/      Unit test cho logic và xử lý trình duyệt
+├── .gitignore                        Loại file build và cấu hình cá nhân khỏi Git
+├── Auto Click Selector.csproj        Dự án ứng dụng Windows
+├── Program.cs                        Điểm khởi chạy ứng dụng
+└── README.md                         Tài liệu dự án
 ```
 
 `Core` không phụ thuộc giao diện; `Services` nhận callback (log, ghi nhận click) thay vì
