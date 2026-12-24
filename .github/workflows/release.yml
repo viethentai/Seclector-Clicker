@@ -93,7 +93,7 @@ jobs:
         run: |
           $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "manual" }
           $zip = "Seclector-Clicker-win-x64-$tag.zip"
-          Compress-Archive -Path "./publish/win-x64/*" -DestinationPath $zip -CompressionLevel Optimal
+          Compress-Archive -Path "./publish/win-x64/*", "./publish/win-x64/.playwright" -DestinationPath $zip -CompressionLevel Optimal
           "PACKAGE_NAME=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Upload build artifact
