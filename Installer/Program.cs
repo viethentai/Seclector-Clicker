@@ -386,7 +386,7 @@ internal sealed class InstallerForm : Form
             progress.Style = ProgressBarStyle.Blocks;
             progress.Value = 0;
             Directory.CreateDirectory(destination);
-            await Task.Run(() => ExtractSafely(archivePath, destination, value => BeginInvoke(() => progress.Value = value)));
+            await Task.Run(() => ExtractSafely(archivePath, destination, value => BeginInvoke(new Action(() => progress.Value = value))));
 
             var executable = Path.Combine(destination, "Auto Click Selector.exe");
             if (!File.Exists(executable))
