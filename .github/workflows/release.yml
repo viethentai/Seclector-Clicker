@@ -46,12 +46,15 @@ jobs:
       - name: Smoke test published app
         shell: pwsh
         run: |
-          $exe = Resolve-Path "./publish/win-x64/Auto Click Selector.exe"
-          & $exe --selftest
-          if ($LASTEXITCODE -ne 0) {
-            $stepFile = Join-Path (Split-Path $exe) "selftest-step.txt"
-            if (Test-Path $stepFile) { Get-Content $stepFile }
-            throw "Published app self-test failed with exit code $LASTEXITCODE."
+          $exe = (Resolve-Path "./publish/win-x64/Auto Click Selector.exe").Path
+          $stepFile = Join-Path (Split-Path $exe) "selftest-step.txt"
+          $process = Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -PassThru -NoNewWindow
+          if (Test-Path $stepFile) { Get-Content $stepFile }
+          if ($process.ExitCode -ne 0) {
+            throw "Published app self-test failed with exit code $($process.ExitCode)."
+          }
+          if (!(Test-Path $stepFile) -or !(Select-String -Path $stepFile -Pattern "self-test passed" -Quiet)) {
+            throw "Published app did not complete its self-test."
           }
 
       - name: Add portable bundle instructions
