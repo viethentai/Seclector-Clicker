@@ -314,7 +314,13 @@ internal sealed class ComboPopup : Form
                 Close();
         };
 
-        scrollBar = new ThemedScrollBar { Dock = DockStyle.Right, Width = ScrollBarWidth };
+        // Chừa khoảng trên/dưới bằng bán kính góc để thanh cuộn không che phần cung bo.
+        scrollBar = new ThemedScrollBar
+        {
+            Dock = DockStyle.Right,
+            Width = ScrollBarWidth,
+            Margin = new Padding(0, CornerRadius, 0, CornerRadius)
+        };
         scrollBar.ValueChanged += (_, _) => ClearHoverAndRedraw();
         scrollBar.MouseEnter += (_, _) => ClearHoverAndRedraw();
         Controls.Add(scrollBar);
@@ -335,7 +341,8 @@ internal sealed class ComboPopup : Form
     protected override void OnResize(EventArgs e)
     {
         base.OnResize(e);
-        scrollBar.SetRange(ContentHeight, ClientSize.Height);
+        int scrollViewport = Math.Max(1, ClientSize.Height - Padding.Vertical - CornerRadius * 2);
+        scrollBar.SetRange(ContentHeight, scrollViewport);
         UpdateClipRegion();
         Invalidate();
     }
