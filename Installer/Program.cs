@@ -16,26 +16,37 @@ internal static class Program
     }
 }
 
+internal sealed class RoundedButton : Button
+{
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        if (Width < 2 || Height < 2) return;
+        int radius = Math.Min(10, Height / 3), d = radius * 2;
+        using var path = new GraphicsPath();
+        path.AddArc(0, 0, d, d, 180, 90); path.AddArc(Width - d - 1, 0, d, d, 270, 90);
+        path.AddArc(Width - d - 1, Height - d - 1, d, d, 0, 90); path.AddArc(0, Height - d - 1, d, d, 90, 90);
+        path.CloseFigure(); Region = new Region(path);
+    }
+}
+
 internal sealed class LanguagePicker : Form
 {
-    public bool English { get; private set; }
+    public bool English => language.SelectedIndex == 1;
+    private readonly ComboBox language = new() { DropDownStyle=ComboBoxStyle.DropDownList, Font=new Font("Segoe UI",10F), Width=320, Height=34 };
     public LanguagePicker()
     {
-        Text = "Seclector-Clicker Setup"; ClientSize = new Size(500, 280); FormBorderStyle = FormBorderStyle.FixedDialog;
-        MaximizeBox = false; MinimizeBox = false; StartPosition = FormStartPosition.CenterScreen; BackColor = Color.White;
-        Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        Controls.Add(new Label { Text = "Choose your language / Chọn ngôn ngữ", Dock = DockStyle.Top, Height = 115, TextAlign = ContentAlignment.BottomCenter, Font = new Font("Segoe UI Semibold", 18F), ForeColor = Color.FromArgb(28,39,57) });
-        Controls.Add(new Label { Text = "Select a language to continue / Chọn ngôn ngữ để tiếp tục", Dock = DockStyle.Top, Height = 55, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Segoe UI", 10F), ForeColor = Color.FromArgb(101,115,134) });
-        var row = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 90, Padding = new Padding(48,15,0,0), WrapContents = false };
-        var vi = ButtonFor("Tiếng Việt"); var en = ButtonFor("English");
-        vi.Click += (_,_) => { English = false; DialogResult = DialogResult.OK; Close(); };
-        en.Click += (_,_) => { English = true; DialogResult = DialogResult.OK; Close(); };
-        row.Controls.Add(vi); row.Controls.Add(en); Controls.Add(row); ApplyCorners();
+        Text="Seclector-Clicker Setup"; ClientSize=new Size(520,214); FormBorderStyle=FormBorderStyle.FixedDialog;
+        MaximizeBox=false; MinimizeBox=false; StartPosition=FormStartPosition.CenterScreen; BackColor=Color.White;
+        Font=new Font("Segoe UI",9F); Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        Controls.Add(new Label { Text="Vui lòng chọn ngôn ngữ cho Seclector-Clicker.\nPlease select a language for Seclector-Clicker.",
+            Location=new Point(24,24), Size=new Size(470,48), ForeColor=Color.FromArgb(28,39,57), Font=new Font("Segoe UI",9.5F) });
+        language.Items.AddRange(new object[]{"Tiếng Việt","English"}); language.SelectedIndex=0; language.Location=new Point(24,98); Controls.Add(language);
+        var ok=new RoundedButton { Text="OK", Location=new Point(366,96), Size=new Size(126,38), BackColor=Color.FromArgb(37,99,235),
+            ForeColor=Color.White, FlatStyle=FlatStyle.Flat, Font=new Font("Segoe UI Semibold",10F), Cursor=Cursors.Hand };
+        ok.FlatAppearance.BorderSize=0; ok.Click+=(_,_)=>{ DialogResult=DialogResult.OK; Close(); }; Controls.Add(ok);
+        AcceptButton=ok; CancelButton=ok;
     }
-    private static Button ButtonFor(string text) { var b = new Button { Text=text, Width=180, Height=48, BackColor=Color.FromArgb(37,99,235), ForeColor=Color.White, FlatStyle=FlatStyle.Flat, Font=new Font("Segoe UI Semibold",11F), Margin=new Padding(0,0,20,0) }; b.FlatAppearance.BorderSize=0; return b; }
-    protected override void OnResize(EventArgs e) { base.OnResize(e); ApplyCorners(); }
-    private void ApplyCorners() { if (Width>0 && Height>0) { using var p=Rounded(ClientRectangle,14); Region=new Region(p); } }
-    private static GraphicsPath Rounded(Rectangle b, int r) { int d=r*2; var p=new GraphicsPath(); p.AddArc(b.X,b.Y,d,d,180,90); p.AddArc(b.Right-d,b.Y,d,d,270,90); p.AddArc(b.Right-d,b.Bottom-d,d,d,0,90); p.AddArc(b.X,b.Bottom-d,d,d,90,90); p.CloseFigure(); return p; }
 }
 
 internal sealed class InstallerForm : Form
@@ -87,7 +98,7 @@ internal sealed class InstallerForm : Form
     private readonly CheckBox startShortcut = new() { Checked=true, AutoSize=true, ForeColor=Ink, Font=new Font("Segoe UI",10F), Margin=new Padding(2,8,0,0) };
     private readonly CheckBox uninstallEntry = new() { Checked=true, AutoSize=true, ForeColor=Ink, Font=new Font("Segoe UI",10F), Margin=new Padding(2,8,0,0) };
 
-    private readonly Button primaryButton = new()
+    private readonly RoundedButton primaryButton = new()
     {
         Text = "Install",
         Width = 126,
@@ -99,7 +110,7 @@ internal sealed class InstallerForm : Form
         Cursor = Cursors.Hand
     };
 
-    private readonly Button cancelButton = new()
+    private readonly RoundedButton cancelButton = new()
     {
         Text = "Cancel",
         Width = 100,
@@ -124,7 +135,6 @@ internal sealed class InstallerForm : Form
         Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
 
         BuildLayout();
-        ApplyCorners();
         primaryButton.Click += InstallButtonClick;
         cancelButton.Click += (_, _) => Close();
     }
@@ -254,7 +264,7 @@ internal sealed class InstallerForm : Form
         installPath.Margin = new Padding(2, 0, 12, 0);
         folderRow.Controls.Add(installPath, 0, 0);
 
-        var browseButton = new Button
+        var browseButton = new RoundedButton
         {
             Text = T("Chọn…", "Browse…"),
             Dock = DockStyle.Fill,
@@ -499,8 +509,6 @@ internal sealed class InstallerForm : Form
     }
 
     private static GraphicsPath Rounded(Rectangle b, int r) { int d=r*2; var p=new GraphicsPath(); p.AddArc(b.X,b.Y,d,d,180,90); p.AddArc(b.Right-d,b.Y,d,d,270,90); p.AddArc(b.Right-d,b.Bottom-d,d,d,0,90); p.AddArc(b.X,b.Bottom-d,d,d,90,90); p.CloseFigure(); return p; }
-    protected override void OnResize(EventArgs e) { base.OnResize(e); ApplyCorners(); }
-    private void ApplyCorners() { if (Width>0 && Height>0) { using var p=Rounded(ClientRectangle,14); Region=new Region(p); } }
     private static void RemoveUninstallerEntry() { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\Seclector-Clicker", false); }
 
     private static void RemoveDesktopShortcut()
