@@ -81,9 +81,6 @@ jobs:
             throw "Published app did not complete its self-test."
           }
 
-      - name: Publish online setup
-        run: dotnet publish "./Installer/Seclector-Clicker-Setup.csproj" --configuration Release --runtime win-x64 --self-contained true --output "./publish/installer" -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false
-
       - name: Add portable bundle instructions
         shell: pwsh
         run: |
@@ -112,13 +109,14 @@ jobs:
           Compress-Archive -Path "./publish/win-x64/*", "./publish/win-x64/.playwright" -DestinationPath $zip -CompressionLevel Optimal
           "PACKAGE_NAME=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
+      - name: Publish self-contained offline setup
+        run: dotnet publish "./Installer/Seclector-Clicker-Setup.csproj" --configuration Release --runtime win-x64 --self-contained true --output "./publish/installer" -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false
+
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Seclector-Clicker-win-x64
-          path: |
-            ${{ env.PACKAGE_NAME }}
-            ./publish/installer/Seclector-Clicker-Setup.exe
+          name: Seclector-Clicker-Offline-Setup
+          path: ./publish/installer/Seclector-Clicker-Setup.exe
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
@@ -128,6 +126,4 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
-          files: |
-            ${{ env.PACKAGE_NAME }}
-            ./publish/installer/Seclector-Clicker-Setup.exe
+          files: ./publish/installer/Seclector-Clicker-Setup.exe
