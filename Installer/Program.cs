@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Compression;
+using Microsoft.Win32;
 
 namespace SeclectorClickerSetup;
 
@@ -15,19 +16,28 @@ internal static class Program
 
 internal sealed class InstallerForm : Form
 {
+    private static readonly Color Ink = Color.FromArgb(28, 39, 57);
+    private static readonly Color Muted = Color.FromArgb(101, 115, 134);
+    private static readonly Color Accent = Color.FromArgb(37, 99, 235);
+    private static readonly Color Surface = Color.FromArgb(246, 248, 251);
+
     private readonly TextBox installPath = new()
     {
-        Dock = DockStyle.Fill,
         Text = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "Programs",
-            "Seclector-Clicker")
+            "Seclector-Clicker"),
+        Anchor = AnchorStyles.Left | AnchorStyles.Right,
+        BorderStyle = BorderStyle.FixedSingle,
+        Font = new Font("Segoe UI", 10F),
+        Height = 32
     };
 
     private readonly Label status = new()
     {
         AutoSize = true,
-        Text = "The installer contains the app and Windows Playwright driver."
+        ForeColor = Muted,
+        Text = "Setup includes the app and its Windows browser driver."
     };
 
     private readonly ProgressBar progress = new()
@@ -35,50 +45,199 @@ internal sealed class InstallerForm : Form
         Dock = DockStyle.Fill,
         Minimum = 0,
         Maximum = 100,
-        Value = 0
+        Value = 0,
+        Visible = false
     };
 
-    private readonly Button installButton = new()
+    private readonly CheckBox desktopShortcut = new()
+    {
+        Text = "Create a desktop shortcut",
+        Checked = true,
+        AutoSize = true,
+        ForeColor = Ink,
+        Font = new Font("Segoe UI", 10F)
+    };
+
+    private readonly Button primaryButton = new()
     {
         Text = "Install",
-        AutoSize = true
+        Width = 126,
+        Height = 40,
+        BackColor = Accent,
+        ForeColor = Color.White,
+        FlatStyle = FlatStyle.Flat,
+        Font = new Font("Segoe UI Semibold", 10F),
+        Cursor = Cursors.Hand
+    };
+
+    private readonly Button cancelButton = new()
+    {
+        Text = "Cancel",
+        Width = 100,
+        Height = 40,
+        FlatStyle = FlatStyle.Flat,
+        Font = new Font("Segoe UI", 10F),
+        Cursor = Cursors.Hand
     };
 
     public InstallerForm()
     {
         Text = "Seclector-Clicker Setup";
-        Width = 560;
-        Height = 220;
-        MinimumSize = new Size(520, 220);
+        ClientSize = new Size(780, 500);
+        MinimumSize = new Size(780, 500);
+        MaximumSize = new Size(780, 500);
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
+        BackColor = Color.White;
+        Font = new Font("Segoe UI", 9F);
+        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
 
-        var layout = new TableLayoutPanel
+        BuildLayout();
+        primaryButton.Click += InstallButtonClick;
+        cancelButton.Click += (_, _) => Close();
+    }
+
+    private void BuildLayout()
+    {
+        var shell = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Padding = new Padding(16),
-            ColumnCount = 3,
-            RowCount = 4
+            ColumnCount = 2,
+            RowCount = 1,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
         };
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        shell.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 235));
+        shell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        Controls.Add(shell);
 
-        layout.Controls.Add(new Label { Text = "Install folder:", AutoSize = true, Anchor = AnchorStyles.Left }, 0, 0);
-        layout.Controls.Add(installPath, 1, 0);
-        var browseButton = new Button { Text = "Browse…", AutoSize = true };
+        var sidebar = new Panel { Dock = DockStyle.Fill, BackColor = Ink, Padding = new Padding(28, 30, 24, 24) };
+        shell.Controls.Add(sidebar, 0, 0);
+
+        var appIcon = new PictureBox
+        {
+            Size = new Size(58, 58),
+            SizeMode = PictureBoxSizeMode.Zoom,
+            Image = Icon?.ToBitmap(),
+            Location = new Point(28, 34)
+        };
+        sidebar.Controls.Add(appIcon);
+
+        var brand = new Label
+        {
+            Text = "Seclector-Clicker",
+            ForeColor = Color.White,
+            Font = new Font("Segoe UI Semibold", 16F),
+            AutoSize = true,
+            Location = new Point(28, 112)
+        };
+        sidebar.Controls.Add(brand);
+
+        var tagline = new Label
+        {
+            Text = "Windows installer",
+            ForeColor = Color.FromArgb(185, 198, 216),
+            Font = new Font("Segoe UI", 10F),
+            AutoSize = true,
+            Location = new Point(30, 148)
+        };
+        sidebar.Controls.Add(tagline);
+
+        var features = new Label
+        {
+            Text = "✓  Offline installation\n\n✓  .NET runtime included\n\n✓  Browser driver included",
+            ForeColor = Color.FromArgb(226, 233, 242),
+            Font = new Font("Segoe UI", 9.5F),
+            AutoSize = true,
+            Location = new Point(30, 220)
+        };
+        sidebar.Controls.Add(features);
+
+        var content = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(36, 34, 36, 24) };
+        shell.Controls.Add(content, 1, 0);
+
+        var heading = new Label
+        {
+            Text = "Install Seclector-Clicker",
+            AutoSize = true,
+            ForeColor = Ink,
+            Font = new Font("Segoe UI Semibold", 20F),
+            Location = new Point(36, 34)
+        };
+        content.Controls.Add(heading);
+
+        var introduction = new Label
+        {
+            Text = "Choose where to install the app. You can change this folder before continuing.",
+            AutoSize = false,
+            Size = new Size(470, 48),
+            ForeColor = Muted,
+            Font = new Font("Segoe UI", 10F),
+            Location = new Point(38, 82)
+        };
+        content.Controls.Add(introduction);
+
+        var folderLabel = new Label
+        {
+            Text = "Installation folder",
+            AutoSize = true,
+            ForeColor = Ink,
+            Font = new Font("Segoe UI Semibold", 10F),
+            Location = new Point(38, 166)
+        };
+        content.Controls.Add(folderLabel);
+
+        installPath.Location = new Point(38, 194);
+        installPath.Size = new Size(375, 32);
+        content.Controls.Add(installPath);
+
+        var browseButton = new Button
+        {
+            Text = "Browse…",
+            Location = new Point(423, 191),
+            Size = new Size(96, 37),
+            FlatStyle = FlatStyle.Flat,
+            ForeColor = Ink,
+            Font = new Font("Segoe UI", 9.5F),
+            Cursor = Cursors.Hand
+        };
         browseButton.Click += Browse;
-        layout.Controls.Add(browseButton, 2, 0);
-        layout.Controls.Add(status, 0, 1);
-        layout.SetColumnSpan(status, 3);
-        layout.Controls.Add(progress, 0, 2);
-        layout.SetColumnSpan(progress, 3);
-        layout.Controls.Add(installButton, 2, 3);
-        installButton.Click += InstallButtonClick;
-        Controls.Add(layout);
+        content.Controls.Add(browseButton);
+
+        desktopShortcut.Location = new Point(39, 253);
+        content.Controls.Add(desktopShortcut);
+
+        var info = new Label
+        {
+            Text = "A Start menu shortcut and an uninstall entry will also be created.",
+            AutoSize = true,
+            ForeColor = Muted,
+            Font = new Font("Segoe UI", 9F),
+            Location = new Point(39, 287)
+        };
+        content.Controls.Add(info);
+
+        status.Location = new Point(39, 344);
+        content.Controls.Add(status);
+
+        progress.Location = new Point(39, 371);
+        progress.Size = new Size(480, 8);
+        content.Controls.Add(progress);
+
+        var footer = new Panel
+        {
+            Dock = DockStyle.Bottom,
+            Height = 70,
+            BackColor = Surface
+        };
+        content.Controls.Add(footer);
+        footer.BringToFront();
+
+        cancelButton.Location = new Point(291, 15);
+        primaryButton.Location = new Point(401, 15);
+        footer.Controls.Add(cancelButton);
+        footer.Controls.Add(primaryButton);
     }
 
     private void Browse(object? sender, EventArgs e)
@@ -105,7 +264,6 @@ internal sealed class InstallerForm : Form
             return;
         }
 
-        var destination = Path.GetFullPath(installPath.Text.Trim());
         if (string.IsNullOrWhiteSpace(installPath.Text))
         {
             MessageBox.Show(this, "Choose an installation folder first.", Text,
@@ -113,10 +271,24 @@ internal sealed class InstallerForm : Form
             return;
         }
 
-        installButton.Enabled = false;
-        status.Text = "Preparing bundled app files…";
-        progress.Value = 0;
+        string destination;
+        try
+        {
+            destination = Path.GetFullPath(installPath.Text.Trim());
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"The installation folder is not valid.\n\n{ex.Message}", Text,
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
 
+        primaryButton.Enabled = false;
+        cancelButton.Enabled = false;
+        desktopShortcut.Enabled = false;
+        status.Text = "Preparing app files…";
+        progress.Visible = true;
+        progress.Style = ProgressBarStyle.Marquee;
         var archivePath = Path.Combine(Path.GetTempPath(), $"Seclector-Clicker-{Guid.NewGuid():N}.zip");
 
         try
@@ -127,14 +299,9 @@ internal sealed class InstallerForm : Form
 
             await using (payload)
             await using (var target = new FileStream(archivePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                status.Text = "Preparing app files…";
-                progress.Style = ProgressBarStyle.Marquee;
                 await payload.CopyToAsync(target);
-            }
 
-            status.Text = "Installing app files…";
-            progress.Style = ProgressBarStyle.Marquee;
+            status.Text = "Installing application files…";
             Directory.CreateDirectory(destination);
             ExtractSafely(archivePath, destination);
 
@@ -143,13 +310,21 @@ internal sealed class InstallerForm : Form
                 throw new InvalidDataException("The installer payload did not contain Auto Click Selector.exe.");
 
             CreateStartMenuShortcut(executable, destination);
+            if (desktopShortcut.Checked)
+                CreateDesktopShortcut(executable, destination);
+            else
+                RemoveDesktopShortcut();
+
+            RegisterUninstaller(executable, destination);
             progress.Style = ProgressBarStyle.Blocks;
             progress.Value = 100;
-            status.Text = "Installation complete. A Start menu shortcut is ready.";
-            installButton.Text = "Run app";
-            installButton.Enabled = true;
-            installButton.Click -= InstallButtonClick;
-            installButton.Click += RunApp;
+            status.Text = "Installation complete. Seclector-Clicker is ready.";
+            primaryButton.Text = "Run app";
+            primaryButton.Enabled = true;
+            cancelButton.Text = "Close";
+            cancelButton.Enabled = true;
+            primaryButton.Click -= InstallButtonClick;
+            primaryButton.Click += RunApp;
         }
         catch (Exception ex)
         {
@@ -158,7 +333,9 @@ internal sealed class InstallerForm : Form
             MessageBox.Show(this,
                 $"Could not install Seclector-Clicker. The installer may be damaged; download it again and retry.\n\n{ex.Message}",
                 Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
-            installButton.Enabled = true;
+            primaryButton.Enabled = true;
+            cancelButton.Enabled = true;
+            desktopShortcut.Enabled = true;
         }
         finally
         {
@@ -210,20 +387,52 @@ internal sealed class InstallerForm : Form
             Environment.GetFolderPath(Environment.SpecialFolder.StartMenu),
             "Programs");
         Directory.CreateDirectory(programs);
+        CreateShortcut(Path.Combine(programs, "Seclector-Clicker.lnk"), executable, workingDirectory);
+    }
 
-        var shortcutPath = Path.Combine(programs, "Seclector-Clicker.lnk");
+    private static void CreateDesktopShortcut(string executable, string workingDirectory)
+    {
+        var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        CreateShortcut(Path.Combine(desktop, "Seclector-Clicker.lnk"), executable, workingDirectory);
+    }
+
+    private static void CreateShortcut(string shortcutPath, string executable, string workingDirectory)
+    {
         var shellType = Type.GetTypeFromProgID("WScript.Shell");
         if (shellType is null)
-            return;
+            throw new InvalidOperationException("Windows could not create a shortcut.");
 
         dynamic shell = Activator.CreateInstance(shellType)!;
         dynamic shortcut = shell.CreateShortcut(shortcutPath);
         shortcut.TargetPath = executable;
         shortcut.WorkingDirectory = workingDirectory;
         shortcut.IconLocation = executable;
+        shortcut.Description = "Start Seclector-Clicker";
         shortcut.Save();
     }
 
-    private static string FormatSize(long bytes) =>
-        $"{bytes / (1024d * 1024d):0.0} MB";
+    private static void RemoveDesktopShortcut()
+    {
+        var shortcutPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+            "Seclector-Clicker.lnk");
+        if (File.Exists(shortcutPath))
+            File.Delete(shortcutPath);
+    }
+
+    private static void RegisterUninstaller(string executable, string installDirectory)
+    {
+        const string uninstallKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Seclector-Clicker";
+        using var key = Registry.CurrentUser.CreateSubKey(uninstallKeyPath, writable: true)
+            ?? throw new InvalidOperationException("Windows could not register the uninstall entry.");
+
+        key.SetValue("DisplayName", "Seclector-Clicker");
+        key.SetValue("DisplayVersion", "1.1.0");
+        key.SetValue("Publisher", "viethentai");
+        key.SetValue("InstallLocation", installDirectory);
+        key.SetValue("DisplayIcon", executable);
+        key.SetValue("UninstallString", $"\\"{executable}\\" --uninstall");
+        key.SetValue("NoModify", 1, RegistryValueKind.DWord);
+        key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+    }
 }
