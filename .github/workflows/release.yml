@@ -1,0 +1,102 @@
+name: Build Windows EXE and publish release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Test and publish (Windows x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore "./tests/AutoClickSelector.Tests/AutoClickSelector.Tests.csproj"
+
+      - name: Run unit tests
+        run: dotnet test "./tests/AutoClickSelector.Tests/AutoClickSelector.Tests.csproj" --configuration Release --no-restore
+
+      - name: Publish self-contained single-file app
+        shell: pwsh
+        run: |
+          dotnet publish "./Auto Click Selector.csproj" `
+            --configuration Release `
+            --runtime win-x64 `
+            --self-contained true `
+            --no-restore `
+            --output "./publish/win-x64" `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=None `
+            -p:DebugSymbols=false
+
+      - name: Smoke test published app
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path "./publish/win-x64/Auto Click Selector.exe"
+          & $exe --selftest
+          if ($LASTEXITCODE -ne 0) {
+            $stepFile = Join-Path (Split-Path $exe) "selftest-step.txt"
+            if (Test-Path $stepFile) { Get-Content $stepFile }
+            throw "Published app self-test failed with exit code $LASTEXITCODE."
+          }
+
+      - name: Add portable bundle instructions
+        shell: pwsh
+        run: |
+          @'
+          Seclector-Clicker - Windows x64
+
+          1. Extract the entire ZIP file to a folder.
+          2. Run "Auto Click Selector.exe".
+
+          This build includes the .NET 10 runtime and does not require the
+          .NET Desktop Runtime to be installed separately.
+
+          Requirements:
+          - Windows 10 (version 1809 or newer) or Windows 11, 64-bit.
+          - A Chromium browser such as Cốc Cốc, Microsoft Edge, or Google Chrome.
+          - The app connects to the browser through the local CDP debugging port.
+
+          Keep all files and folders from this ZIP together. Do not move the EXE
+          out of the extracted folder.
+          '@ | Set-Content "./publish/win-x64/README.txt" -Encoding UTF8
+
+      - name: Create ZIP bundle
+        shell: pwsh
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "manual" }
+          $zip = "Seclector-Clicker-win-x64-$tag.zip"
+          Compress-Archive -Path "./publish/win-x64/*" -DestinationPath $zip -CompressionLevel Optimal
+          "PACKAGE_NAME=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Seclector-Clicker-win-x64
+          path: ${{ env.PACKAGE_NAME }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Seclector-Clicker ${{ github.ref_name }}
+          generate_release_notes: true
+          files: ${{ env.PACKAGE_NAME }}
