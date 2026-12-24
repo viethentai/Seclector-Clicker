@@ -34,6 +34,7 @@ public sealed partial class MainForm
     private RoundedTextBox txtSelectorName = null!;
     private ThemedButton btnSaveSelector = null!;
     private ThemedButton btnDeleteSelector = null!;
+    private ThemedButton btnEditSelector = null!;
     private RoundedTextBox txtSelector = null!;
     private ThemedButton btnPickElement = null!;
     private ThemedButton btnValidateSelector = null!;
@@ -55,11 +56,15 @@ public sealed partial class MainForm
     private ToggleSwitch toggleKeyword = null!;
     private Label lblKeywordState = null!;
 
-    private ToggleSwitch toggleMinimizeToTray = null!;
     private ToggleSwitch toggleCloseToTray = null!;
     private ToggleSwitch toggleNotifications = null!;
     private ToggleSwitch toggleGlobalHotkeys = null!;
-    private ToggleSwitch toggleAvoidDuplicate = null!;
+    private SectionCard connectionCard = null!;
+    private SectionCard selectorCard = null!;
+    private SectionCard runCard = null!;
+    private SectionCard keywordCard = null!;
+    private SectionCard videoCard = null!;
+    private SectionCard settingsCard = null!;
 
     private LogView logView = null!;
 
@@ -216,12 +221,19 @@ public sealed partial class MainForm
         var left = CreateStack();
         var right = CreateStack();
 
-        AddToStack(left, BuildConnectionCard(), new Padding(0, 0, 10, 16));
-        AddToStack(left, BuildSelectorCard(), new Padding(0, 0, 10, 0));
+        connectionCard = BuildConnectionCard();
+        selectorCard = BuildSelectorCard();
+        AddToStack(left, connectionCard, new Padding(0, 0, 10, 16));
+        AddToStack(left, selectorCard, new Padding(0, 0, 10, 0));
 
-        AddToStack(right, BuildRunCard(), new Padding(10, 0, 0, 16));
-        AddToStack(right, BuildKeywordCard(), new Padding(10, 0, 0, 16));
-        AddToStack(right, BuildSettingsCard(), new Padding(10, 0, 0, 0));
+        runCard = BuildRunCard();
+        keywordCard = BuildKeywordCard();
+        videoCard = BuildVideoCard();
+        settingsCard = BuildSettingsCard();
+        AddToStack(right, runCard, new Padding(10, 0, 0, 16));
+        AddToStack(right, keywordCard, new Padding(10, 0, 0, 16));
+        AddToStack(right, videoCard, new Padding(10, 0, 0, 16));
+        AddToStack(right, settingsCard, new Padding(10, 0, 0, 0));
 
         bodyColumns = new TableLayoutPanel
         {
@@ -303,18 +315,18 @@ public sealed partial class MainForm
     {
         var card = new SectionCard("2. Selector");
 
-        card.AddRow(CreateHint("Selector đã lưu"));
+        card.AddRow(CreateHalfRow(CreateHint("Selector đã lưu"), CreateHint("Tên Selector")));
 
         cmbSavedSelectors = CreateCombo();
         cmbSavedSelectors.SelectedIndexChanged += CmbSavedSelectors_SelectedIndexChanged;
-        card.AddRow(cmbSavedSelectors);
 
         txtSelectorName = CreateTextBox("Tên gợi nhớ, ví dụ: Nút video tiếp theo");
-        card.AddRow(txtSelectorName);
+        card.AddRow(CreateHalfRow(cmbSavedSelectors, txtSelectorName));
 
         btnSaveSelector = CreateButton("Lưu", ButtonVariant.Primary, BtnSaveSelector_Click);
+        btnEditSelector = CreateButton("Sửa", ButtonVariant.Secondary, BtnEditSelector_Click);
         btnDeleteSelector = CreateButton("Xóa", ButtonVariant.Danger, BtnDeleteSelector_Click);
-        card.AddInline(btnSaveSelector, btnDeleteSelector);
+        card.AddInline(btnSaveSelector, btnEditSelector, btnDeleteSelector);
 
         card.AddRow(CreateHint("CSS Selector"));
 
@@ -323,13 +335,10 @@ public sealed partial class MainForm
 
         btnPickElement = CreateButton("Chọn phần tử", ButtonVariant.Secondary, BtnPickElement_Click);
         btnValidateSelector = CreateButton("Kiểm tra", ButtonVariant.Secondary, BtnValidateSelector_Click);
-        btnShowVisible = CreateButton("Xem chữ hiển thị", ButtonVariant.Secondary, BtnShowVisible_Click);
-        card.AddInline(btnPickElement, btnValidateSelector, btnShowVisible);
+        card.AddInline(btnPickElement, btnValidateSelector);
 
         SetToolTip(btnPickElement,
             "Chuyển sang trình duyệt, bấm vào phần tử cần chọn. Nhấn Esc để hủy.");
-        SetToolTip(btnShowVisible,
-            "Liệt kê chữ đang hiển thị trong khung nhìn, giúp tìm từ khóa quảng cáo.");
 
         lblSelectorValidation = CreateLabel(string.Empty, UiTheme.Body, UiTheme.TextMuted, 0);
         lblSelectorValidation.Visible = false;
@@ -378,7 +387,10 @@ public sealed partial class MainForm
 
         txtKeyword = CreateTextBox("Ví dụ: Sponsored, Quảng cáo");
         txtKeyword.Text = SettingsStore.Current.Keyword;
-        card.AddRow(txtKeyword);
+        btnShowVisible = CreateButton("Xem chữ hiển thị", ButtonVariant.Secondary, BtnShowVisible_Click);
+        SetToolTip(btnShowVisible,
+            "Liệt kê chữ đang hiển thị trong khung nhìn, giúp tìm từ khóa quảng cáo.");
+        card.AddRow(CreateSideButtonRow(txtKeyword, btnShowVisible, 156));
 
         toggleKeyword = new ToggleSwitch
         {
@@ -390,23 +402,14 @@ public sealed partial class MainForm
         card.AddRow(toggleKeyword);
 
         lblKeywordState = CreateLabel(string.Empty, UiTheme.Body, UiTheme.TextMuted, 6);
-        card.AddRow(lblKeywordState);
+        card.AddRow(lblKeywordState, 0);
 
-        BuildVideoSection(card);
-
-        card.AddRow(CreateHint(
-            "Khi thấy từ khóa trên màn hình, ứng dụng bấm Selector ở mục 2 để chuyển sang video tiếp theo. " +
-            "Chỉ tính chữ đang hiển thị trong khung nhìn."), 0);
         return card;
     }
 
     private SectionCard BuildSettingsCard()
     {
-        var card = new SectionCard("5. Cài đặt");
-
-        toggleMinimizeToTray = CreateSettingToggle(
-            "Thu nhỏ xuống khay khi chạy", ToggleMinimizeToTray_CheckedChanged);
-        card.AddRow(toggleMinimizeToTray);
+        var card = new SectionCard("6. Cài đặt");
 
         toggleCloseToTray = CreateSettingToggle(
             "Thoát xuống khay khi bấm X", ToggleCloseToTray_CheckedChanged);
@@ -418,11 +421,7 @@ public sealed partial class MainForm
 
         toggleGlobalHotkeys = CreateSettingToggle(
             "Phím tắt toàn cục (F6/F7/F8)", ToggleGlobalHotkeys_CheckedChanged);
-        card.AddRow(toggleGlobalHotkeys);
-
-        toggleAvoidDuplicate = CreateSettingToggle(
-            "Bỏ qua click trùng khi phần tử không đổi", ToggleAvoidDuplicate_CheckedChanged);
-        card.AddRow(toggleAvoidDuplicate, 0);
+        card.AddRow(toggleGlobalHotkeys, 0);
         return card;
     }
 
@@ -528,6 +527,58 @@ public sealed partial class MainForm
         cmbIntervalUnit.Items.AddRange(new object[] { Localization.T(UnitSecond), Localization.T(UnitMinute) });
         cmbIntervalUnit.SelectedIndex = selected < 0 ? 0 : selected;
         cmbIntervalUnit.Invalidate();
+    }
+
+    private static TableLayoutPanel CreateHalfRow(Control left, Control right)
+    {
+        var row = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            RowCount = 1,
+            BackColor = Color.Transparent,
+            Margin = new Padding(0, 0, 0, 8)
+        };
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        row.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+        left.Dock = DockStyle.Fill;
+        left.Margin = new Padding(0, 0, 4, 0);
+        right.Dock = DockStyle.Fill;
+        right.Margin = new Padding(4, 0, 0, 0);
+
+        row.Controls.Add(left, 0, 0);
+        row.Controls.Add(right, 1, 0);
+        return row;
+    }
+
+    private static TableLayoutPanel CreateSideButtonRow(Control main, Control side, int sideWidth)
+    {
+        var row = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 2,
+            RowCount = 1,
+            BackColor = Color.Transparent,
+            Margin = new Padding(0, 0, 0, 8)
+        };
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, sideWidth));
+        row.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+        main.Dock = DockStyle.Fill;
+        main.Margin = new Padding(0, 0, 8, 0);
+        side.Dock = DockStyle.Fill;
+        side.Margin = new Padding(0);
+
+        row.Controls.Add(main, 0, 0);
+        row.Controls.Add(side, 1, 0);
+        return row;
     }
 
     private static TableLayoutPanel CreateSplitRow(Control main, Control side)

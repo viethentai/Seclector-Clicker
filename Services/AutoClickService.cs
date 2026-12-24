@@ -52,9 +52,8 @@ public sealed class AutoClickService
 
             try
             {
-                string? signature = SettingsStore.Current.AvoidDuplicateClicks
-                    ? await browser.GetElementSignatureAsync(selector)
-                    : null;
+                // Luôn bỏ qua click trùng khi phần tử không đổi.
+                string? signature = await browser.GetElementSignatureAsync(selector);
 
                 if (signature != null && signature == lastSignature &&
                     DateTime.UtcNow - lastClickAt < duplicateWindow)

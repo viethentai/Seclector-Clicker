@@ -22,8 +22,6 @@ public sealed class AppSettings
 
     public string LastTabUrl { get; set; } = string.Empty;
 
-    public bool MinimizeToTray { get; set; } = true;
-
     public bool CloseToTray { get; set; }
 
     public bool ShowNotifications { get; set; } = true;
@@ -31,8 +29,6 @@ public sealed class AppSettings
     public bool PlaySound { get; set; } = true;
 
     public bool GlobalHotkeys { get; set; } = true;
-
-    public bool AvoidDuplicateClicks { get; set; } = true;
 
     public bool AutoNextVideo { get; set; }
 

@@ -12,6 +12,11 @@ public sealed class VideoPlaybackState
 
     public bool Ended { get; set; }
 
+    /// <summary>Âm lượng của video trên trang, từ 0 đến 1.</summary>
+    public double Volume { get; set; }
+
+    public bool Muted { get; set; }
+
     /// <summary>Số lần sự kiện "ended" đã xảy ra trên trang (đếm từ khi bắt đầu theo dõi).</summary>
     public int EndCount { get; set; }
 

@@ -156,17 +156,19 @@ public sealed partial class MainForm : Form
         txtSelectorName.Enabled = idle;
         btnSaveSelector.Enabled = idle;
         btnDeleteSelector.Enabled = idle && cmbSavedSelectors.SelectedIndex >= 0;
+        btnEditSelector.Enabled = idle && cmbSavedSelectors.SelectedIndex >= 0;
         txtSelector.Enabled = idle;
         btnPickElement.Enabled = idle;
         btnValidateSelector.Enabled = idle;
-        btnShowVisible.Enabled = idle;
+        btnShowVisible.Enabled = idle && !IsKeywordWatcherRunning;
         btnRefreshPage.Enabled = idle;
         btnClick.Enabled = hasSelector && CanClickOnceNow;
 
         numInterval.Enabled = idle && hasSelector;
         cmbIntervalUnit.Enabled = idle && hasSelector;
         numWaitTimeout.Enabled = idle && hasSelector;
-        txtKeyword.Enabled = idle;
+        txtKeyword.Enabled = idle && !IsKeywordWatcherRunning;
+        SetCardsLockedByKeyword(IsKeywordWatcherRunning);
 
         btnStart.Enabled = !IsAutoClickRunning && canStartNew && hasSelector;
         btnStop.Enabled = IsAutoClickRunning;
@@ -174,6 +176,15 @@ public sealed partial class MainForm : Form
 
         cmbBrowser.Enabled = idle;
         btnBrowseBrowser.Enabled = idle;
+    }
+
+    // Khi đang theo dõi từ khóa, khóa mọi bảng trừ bảng 4 (chỉ giữ công tắc), bảng 5 và bảng 6.
+    private void SetCardsLockedByKeyword(bool locked)
+    {
+        bool enabled = !locked;
+        if (connectionCard is not null) connectionCard.Enabled = enabled;
+        if (selectorCard is not null) selectorCard.Enabled = enabled;
+        if (runCard is not null) runCard.Enabled = enabled;
     }
 
     private void UpdateAutoState()
@@ -219,8 +230,8 @@ public sealed partial class MainForm : Form
 
     private void UpdateConnectionStatus()
     {
-        if (browser.IsConnected && cmbTabs.SelectedItem is BrowserTab tab)
-            SetConnection(Localization.T("● Sẵn sàng"), UiTheme.Success, Localization.F("Đã chọn: {0} | {1}", tab.Title, ShortUrl(tab.Url)));
+        if (browser.IsConnected && cmbTabs.SelectedItem is BrowserTab)
+            SetConnection(Localization.T("● Sẵn sàng"), UiTheme.Success, string.Empty);
         else if (browser.IsBrowserConnected)
             SetConnection(Localization.T("● Đã kết nối"), UiTheme.Warning, Localization.T("Hãy quét tab và chọn một tab."));
         else
@@ -285,11 +296,9 @@ public sealed partial class MainForm : Form
 
             cmbLanguage.SelectedIndex = Localization.IsEnglish ? 1 : 0;
 
-            toggleMinimizeToTray.Checked = settings.MinimizeToTray;
             toggleCloseToTray.Checked = settings.CloseToTray;
             toggleNotifications.Checked = settings.ShowNotifications;
             toggleGlobalHotkeys.Checked = settings.GlobalHotkeys;
-            toggleAvoidDuplicate.Checked = settings.AvoidDuplicateClicks;
             cmbBrowser.SelectedIndex = BrowserFamilyIndex(settings.BrowserFamily);
         }
         finally
@@ -570,9 +579,6 @@ public sealed partial class MainForm : Form
         hotkeysRegistered = false;
     }
 
-    private void ToggleMinimizeToTray_CheckedChanged(object? sender, EventArgs e) =>
-        SaveSettings(settings => settings.MinimizeToTray = toggleMinimizeToTray.Checked);
-
     private void ToggleCloseToTray_CheckedChanged(object? sender, EventArgs e) =>
         SaveSettings(settings => settings.CloseToTray = toggleCloseToTray.Checked);
 
@@ -584,9 +590,6 @@ public sealed partial class MainForm : Form
         SaveSettings(settings => settings.GlobalHotkeys = toggleGlobalHotkeys.Checked);
         ApplyHotkeySetting(toggleGlobalHotkeys.Checked);
     }
-
-    private void ToggleAvoidDuplicate_CheckedChanged(object? sender, EventArgs e) =>
-        SaveSettings(settings => settings.AvoidDuplicateClicks = toggleAvoidDuplicate.Checked);
 
     private static string BrowserFamilyCode(int index) => index switch
     {
@@ -734,17 +737,6 @@ public sealed partial class MainForm : Form
         base.WndProc(ref message);
     }
 
-    protected override void OnResize(EventArgs e)
-    {
-        base.OnResize(e);
-
-        if (WindowState != FormWindowState.Minimized || trayIcon == null || !Settings.MinimizeToTray)
-            return;
-
-        Hide();
-        NotificationService.Notify(Localization.T("Ứng dụng vẫn chạy dưới khay hệ thống."));
-    }
-
     private void StartTrackedBrowserOperation(Func<Task> operation)
     {
         if (shutdownInProgress || IsBusy)
@@ -775,8 +767,19 @@ public sealed partial class MainForm : Form
         }
     }
 
-    private void BtnRefreshTabs_Click(object? sender, EventArgs e) =>
+    private bool hasScannedTabs;
+
+    private void BtnRefreshTabs_Click(object? sender, EventArgs e)
+    {
+        if (!hasScannedTabs)
+        {
+            hasScannedTabs = true;
+            btnRefreshTabs.Tag = "Quét lại Tab";
+            btnRefreshTabs.Text = Localization.T("Quét lại Tab");
+        }
+
         StartTrackedBrowserOperation(BtnRefreshTabsAsync);
+    }
 
     private async Task BtnRefreshTabsAsync()
     {
@@ -1763,10 +1766,15 @@ public sealed partial class MainForm : Form
         if (!IsHandleCreated)
             return;
 
+        ApplyTitleBarTheme(Handle);
+    }
+
+    internal static void ApplyTitleBarTheme(IntPtr hwnd)
+    {
         int useDark = UiTheme.IsDark ? 1 : 0;
         try
         {
-            DwmSetWindowAttribute(Handle, DwmUseImmersiveDarkMode, ref useDark, sizeof(int));
+            DwmSetWindowAttribute(hwnd, DwmUseImmersiveDarkMode, ref useDark, sizeof(int));
         }
         catch (Exception exception) when (exception is DllNotFoundException or EntryPointNotFoundException)
         {
@@ -1782,13 +1790,33 @@ public sealed partial class MainForm : Form
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        if (!exitRequested && !shutdownInProgress && Settings.CloseToTray &&
+        if (!exitRequested && !shutdownInProgress &&
             e.CloseReason == CloseReason.UserClosing && trayIcon != null)
         {
-            e.Cancel = true;
-            Hide();
-            NotificationService.Notify(Localization.T("Ứng dụng vẫn chạy dưới khay hệ thống."));
-            return;
+            if (Settings.CloseToTray)
+            {
+                e.Cancel = true;
+                Hide();
+                NotificationService.Notify(Localization.T("Ứng dụng vẫn chạy dưới khay hệ thống."));
+                return;
+            }
+
+            CloseChoice choice = ShowCloseChoiceDialog();
+            if (choice == CloseChoice.Cancel)
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            if (choice == CloseChoice.MinimizeToTray)
+            {
+                e.Cancel = true;
+                Hide();
+                NotificationService.Notify(Localization.T("Ứng dụng vẫn chạy dưới khay hệ thống."));
+                return;
+            }
+
+            // Lựa chọn Thoát: tiếp tục luồng thoát bên dưới.
         }
 
         base.OnFormClosing(e);
