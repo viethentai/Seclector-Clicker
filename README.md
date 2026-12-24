@@ -31,13 +31,16 @@ theo chu kỳ, hoặc tự chuyển video khi thấy từ khóa quảng cáo.
   Nhập N trong **Tự tải lại trang sau mỗi N video đã xem** để ứng dụng tải lại trang sau khi đủ N video,
   giúp tránh trang bị hết bộ nhớ (0 = tắt). Nếu bấm thất bại, thử lại sau 5 giây,
   tối đa 3 lần cho mỗi video; sau đó chờ video mới. Trạng thái công tắc được lưu trong `app-settings.json`.
+  Có thanh chỉnh âm lượng và nút **Tắt âm/Bật âm** để điều khiển âm thanh của video trên trang.
   Chức năng chỉ điều khiển được thẻ `<video>` HTML5 (không hỗ trợ canvas, Flash hay player tự dựng).
-- **Chống click trùng**: bỏ qua lần bấm nếu phần tử vẫn giữ nguyên trạng thái như lần trước.
+- **Chống click trùng**: luôn bật. Bỏ qua lần bấm nếu phần tử vẫn giữ nguyên trạng thái như lần trước.
 - **Tự phục hồi**: mất kết nối thì tự kết nối lại (tối đa 3 lần), mở lại trình duyệt nếu đã tắt, chọn lại
   đúng tab theo URL gần nhất (hoặc mở lại URL đó nếu không còn tab).
 - **Nhật ký**: lọc theo mức, tìm kiếm, xuất ra tệp `.txt`, giữ tối đa 500 dòng gần nhất.
-- **Khay hệ thống**: thu nhỏ/nút X ẩn xuống khay, menu Bắt đầu/Dừng/Thoát, thông báo khi dừng hoặc lỗi.
+- **Khay hệ thống**: menu Bắt đầu/Dừng/Thoát, thông báo khi dừng hoặc lỗi. Nếu bật **Thoát xuống khay khi bấm X**
+  thì nút X ẩn app xuống khay; nếu tắt, bấm X sẽ hiện hộp thoại với hai lựa chọn **Thoát** và **Thu nhỏ xuống khay**.
 - **Phím tắt toàn cục**: F6/F7/F8 dùng được cả khi cửa sổ không có focus.
+- **Khóa bảng khi theo dõi từ khóa**: khi bật **Bật theo dõi từ khóa**, các bảng 1, 2, 3 bị khóa và phần còn lại của bảng 4 cũng khóa, chỉ giữ công tắc để tắt. Bảng 5 và 6 vẫn thao tác được.
 - **Giao diện sáng/tối** và **song ngữ Việt/Anh**, ghi nhớ lựa chọn giữa các lần mở.
 
 ### Khi nào ứng dụng tự dừng
@@ -172,7 +175,7 @@ Tất cả nằm trong `%LOCALAPPDATA%\AutoClickSelector\`:
 
 | File                    | Nội dung                                                                      |
 |-------------------------|-------------------------------------------------------------------------------|
-| `app-settings.json`     | Giao diện, ngôn ngữ, chu kỳ, từ khóa, Selector gần nhất, tab gần nhất, loại trình duyệt, tùy chọn khay/thông báo/phím tắt/chống click trùng |
+| `app-settings.json`     | Giao diện, ngôn ngữ, chu kỳ, từ khóa, Selector gần nhất, tab gần nhất, loại trình duyệt, tùy chọn khay/thông báo/phím tắt |
 | `selectors.json`        | Danh sách Selector đã lưu theo tên                                            |
 | `browser-settings.json` | Đường dẫn `.exe` của trình duyệt tự chọn                                      |
 
