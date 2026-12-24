@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.IO.Compression;
-using System.Net.Http;
 
 namespace SeclectorClickerSetup;
 
@@ -16,9 +15,6 @@ internal static class Program
 
 internal sealed class InstallerForm : Form
 {
-    private const string PackageUrl =
-        "https://github.com/viethentai/Seclector-Clicker/releases/latest/download/Seclector-Clicker-win-x64.zip";
-
     private readonly TextBox installPath = new()
     {
         Dock = DockStyle.Fill,
@@ -31,7 +27,7 @@ internal sealed class InstallerForm : Form
     private readonly Label status = new()
     {
         AutoSize = true,
-        Text = "The installer downloads the app and Windows Playwright driver."
+        Text = "The installer contains the app and Windows Playwright driver."
     };
 
     private readonly ProgressBar progress = new()
@@ -118,39 +114,23 @@ internal sealed class InstallerForm : Form
         }
 
         installButton.Enabled = false;
-        status.Text = "Connecting to GitHub…";
+        status.Text = "Preparing bundled app files…";
         progress.Value = 0;
 
         var archivePath = Path.Combine(Path.GetTempPath(), $"Seclector-Clicker-{Guid.NewGuid():N}.zip");
 
         try
         {
-            using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Seclector-Clicker-Setup/1.0");
-            using var response = await client.GetAsync(PackageUrl, HttpCompletionOption.ResponseHeadersRead);
-            response.EnsureSuccessStatusCode();
+            var payload = System.Reflection.Assembly.GetExecutingAssembly()
+                .GetManifestResourceStream("SeclectorClickerSetup.payload.zip")
+                ?? throw new InvalidDataException("The installer does not contain its app payload.");
 
-            var total = response.Content.Headers.ContentLength;
-            await using (var source = await response.Content.ReadAsStreamAsync())
+            await using (payload)
             await using (var target = new FileStream(archivePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
-                var buffer = new byte[128 * 1024];
-                long received = 0;
-                int count;
-                status.Text = total is > 0
-                    ? $"Downloading app files… 0 / {FormatSize(total.Value)}"
-                    : "Downloading app files…";
-
-                while ((count = await source.ReadAsync(buffer)) > 0)
-                {
-                    await target.WriteAsync(buffer.AsMemory(0, count));
-                    received += count;
-                    if (total is > 0)
-                    {
-                        progress.Value = (int)Math.Clamp(received * 100 / total.Value, 0, 100);
-                        status.Text = $"Downloading app files… {FormatSize(received)} / {FormatSize(total.Value)}";
-                    }
-                }
+                status.Text = "Preparing app files…";
+                progress.Style = ProgressBarStyle.Marquee;
+                await payload.CopyToAsync(target);
             }
 
             status.Text = "Installing app files…";
@@ -160,7 +140,7 @@ internal sealed class InstallerForm : Form
 
             var executable = Path.Combine(destination, "Auto Click Selector.exe");
             if (!File.Exists(executable))
-                throw new InvalidDataException("The downloaded package did not contain Auto Click Selector.exe.");
+                throw new InvalidDataException("The installer payload did not contain Auto Click Selector.exe.");
 
             CreateStartMenuShortcut(executable, destination);
             progress.Style = ProgressBarStyle.Blocks;
@@ -176,7 +156,7 @@ internal sealed class InstallerForm : Form
             progress.Style = ProgressBarStyle.Blocks;
             status.Text = "Installation failed.";
             MessageBox.Show(this,
-                $"Could not install Seclector-Clicker. Check your internet connection and try again.\n\n{ex.Message}",
+                $"Could not install Seclector-Clicker. The installer may be damaged; download it again and retry.\n\n{ex.Message}",
                 Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
             installButton.Enabled = true;
         }
@@ -209,7 +189,7 @@ internal sealed class InstallerForm : Form
             var outputPath = Path.GetFullPath(Path.Combine(root, entry.FullName));
             if (!outputPath.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(outputPath, root, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("The downloaded package contains an invalid path.");
+                throw new InvalidDataException("The installer payload contains an invalid path.");
 
             if (entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\'))
             {
