@@ -34,6 +34,7 @@ internal sealed class LanguagePicker : Form
     private static Button ButtonFor(string text) { var b = new Button { Text=text, Width=180, Height=48, BackColor=Color.FromArgb(37,99,235), ForeColor=Color.White, FlatStyle=FlatStyle.Flat, Font=new Font("Segoe UI Semibold",11F), Margin=new Padding(0,0,20,0) }; b.FlatAppearance.BorderSize=0; return b; }
     protected override void OnResize(EventArgs e) { base.OnResize(e); ApplyCorners(); }
     private void ApplyCorners() { if (Width>0 && Height>0) { using var p=Rounded(ClientRectangle,14); Region=new Region(p); } }
+    private static GraphicsPath Rounded(Rectangle b, int r) { int d=r*2; var p=new GraphicsPath(); p.AddArc(b.X,b.Y,d,d,180,90); p.AddArc(b.Right-d,b.Y,d,d,270,90); p.AddArc(b.Right-d,b.Bottom-d,d,d,0,90); p.AddArc(b.X,b.Bottom-d,d,d,90,90); p.CloseFigure(); return p; }
 }
 
 internal sealed class InstallerForm : Form
@@ -204,15 +205,14 @@ internal sealed class InstallerForm : Form
         body.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
         body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         body.Controls.Add(new Label
         {
-            Text = "Cài đặt Seclector-Clicker",
+            Text = T("Cài đặt Seclector-Clicker", "Install Seclector-Clicker"),
             AutoSize = true,
             ForeColor = Ink,
             Font = new Font("Segoe UI Semibold", 20F),
@@ -221,7 +221,7 @@ internal sealed class InstallerForm : Form
 
         body.Controls.Add(new Label
         {
-            Text = "Chọn thư mục cài đặt. Bạn có thể đổi thư mục trước khi tiếp tục.",
+            Text = T("Chọn thư mục cài đặt. Bạn có thể đổi thư mục trước khi tiếp tục.", "Choose where to install the app. You can change this folder before continuing."),
             AutoSize = false,
             Dock = DockStyle.Fill,
             Height = 42,
@@ -232,7 +232,7 @@ internal sealed class InstallerForm : Form
 
         body.Controls.Add(new Label
         {
-            Text = "Thư mục cài đặt",
+            Text = T("Thư mục cài đặt", "Installation folder"),
             AutoSize = true,
             ForeColor = Ink,
             Font = new Font("Segoe UI Semibold", 10F),
@@ -255,7 +255,7 @@ internal sealed class InstallerForm : Form
 
         var browseButton = new Button
         {
-            Text = "Chọn…",
+            Text = T("Chọn…", "Browse…"),
             Dock = DockStyle.Fill,
             FlatStyle = FlatStyle.Flat,
             ForeColor = Ink,
@@ -325,7 +325,7 @@ internal sealed class InstallerForm : Form
     {
         using var dialog = new FolderBrowserDialog
         {
-            Description = "Chọn thư mục cài đặt Seclector-Clicker.",
+            Description = T("Chọn thư mục cài đặt Seclector-Clicker.", "Choose the Seclector-Clicker installation folder."),
             UseDescriptionForTitle = true,
             SelectedPath = Directory.Exists(installPath.Text)
                 ? installPath.Text
@@ -367,7 +367,7 @@ internal sealed class InstallerForm : Form
         primaryButton.Enabled = false;
         cancelButton.Enabled = false;
         desktopShortcut.Enabled = false;
-        status.Text = "Đang chuẩn bị tệp ứng dụng…";
+        status.Text = T("Đang chuẩn bị tệp ứng dụng…", "Preparing app files…");
         progress.Visible = true;
         progress.Style = ProgressBarStyle.Marquee;
         var archivePath = Path.Combine(Path.GetTempPath(), $"Seclector-Clicker-{Guid.NewGuid():N}.zip");
@@ -402,10 +402,10 @@ internal sealed class InstallerForm : Form
             else RemoveUninstallerEntry();
             progress.Style = ProgressBarStyle.Blocks;
             progress.Value = 100;
-            status.Text = "Cài đặt hoàn tất. Seclector-Clicker đã sẵn sàng.";
-            primaryButton.Text = "Mở ứng dụng";
+            status.Text = T("Cài đặt hoàn tất. Seclector-Clicker đã sẵn sàng.", "Installation complete. Seclector-Clicker is ready.");
+            primaryButton.Text = T("Mở ứng dụng", "Launch app");
             primaryButton.Enabled = true;
-            cancelButton.Text = "Đóng";
+            cancelButton.Text = T("Đóng", "Close");
             cancelButton.Enabled = true;
             primaryButton.Click -= InstallButtonClick;
             primaryButton.Click += RunApp;
@@ -413,7 +413,7 @@ internal sealed class InstallerForm : Form
         catch (Exception ex)
         {
             progress.Style = ProgressBarStyle.Blocks;
-            status.Text = "Cài đặt không thành công.";
+            status.Text = T("Cài đặt không thành công.", "Installation failed.");
             MessageBox.Show(this,
                 $"Không thể cài Seclector-Clicker. Bộ cài có thể bị lỗi; hãy tải lại rồi thử lại.\n\n{ex.Message}",
                 Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
