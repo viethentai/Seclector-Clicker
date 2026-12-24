@@ -144,7 +144,7 @@ internal sealed class InstallerForm : Form
 
         sidebar.Controls.Add(new Label
         {
-            Text = "✓  Cài đặt ngoại tuyến\\n\\n✓  Đã kèm .NET Runtime\\n\\n✓  Đã kèm driver trình duyệt",
+            Text = "✓  Cài đặt ngoại tuyến\n\n✓  Đã kèm .NET Runtime\n\n✓  Đã kèm driver trình duyệt",
             ForeColor = Color.FromArgb(226, 233, 242),
             Font = new Font("Segoe UI", 9.5F),
             AutoSize = true,
