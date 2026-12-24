@@ -43,6 +43,16 @@ jobs:
             -p:DebugType=None `
             -p:DebugSymbols=false
 
+      - name: Verify bundled Playwright driver
+        shell: pwsh
+        run: |
+          $driver = "./publish/win-x64/.playwright/node/win32_x64/node.exe"
+          $cli = "./publish/win-x64/.playwright/package/cli.js"
+          if (!(Test-Path $driver)) { throw "Playwright Node driver was not published: $driver" }
+          if (!(Test-Path $cli)) { throw "Playwright CLI was not published: $cli" }
+          & $driver --version
+          if ($LASTEXITCODE -ne 0) { throw "Bundled Playwright Node driver failed to start." }
+
       - name: Smoke test published app
         shell: pwsh
         run: |
