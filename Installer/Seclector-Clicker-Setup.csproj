@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Seclector-Clicker-Setup</AssemblyName>
-    <ApplicationIcon>..\\Resources\\icon.ico</ApplicationIcon>
+    <ApplicationIcon>../Resources/icon.ico</ApplicationIcon>
     <RootNamespace>SeclectorClickerSetup</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <PayloadZip Condition="'$(PayloadZip)' == ''">$(MSBuildProjectDirectory)\..\Seclector-Clicker-win-x64.zip</PayloadZip>
