@@ -25,6 +25,8 @@ public sealed partial class MainForm
     private ThemedButton btnVideoBack = null!;
     private ThemedButton btnVideoPlayPause = null!;
     private ThemedButton btnVideoForward = null!;
+    private VolumeBar volumeBar = null!;
+    private ThemedButton btnMute = null!;
 
     private SectionCard BuildVideoCard()
     {
@@ -94,8 +96,13 @@ public sealed partial class MainForm
         btnVideoForward = CreateButton($"+{VideoSkipSeconds}s", ButtonVariant.Secondary, BtnVideoForward_Click);
         card.AddInline(btnVideoBack, btnVideoPlayPause, btnVideoForward);
 
-        card.AddRow(CreateHint(
-            "Khi video hết, ứng dụng bấm Selector ở mục 2 để sang video mới."), 0);
+        volumeBar = new VolumeBar { Enabled = false };
+        volumeBar.VolumeRequested += value =>
+            _ = videoMonitor.RunCommandAsync(browser => browser.SetVideoVolumeAsync(value));
+
+        btnMute = CreateButton("Tắt âm", ButtonVariant.Secondary, BtnMute_Click);
+        btnMute.Enabled = false;
+        card.AddRow(CreateSideButtonRow(volumeBar, btnMute, 96));
 
         UpdateVideoPanel(null);
     }
@@ -125,7 +132,7 @@ public sealed partial class MainForm
 
         int every = (int)numAutoReload.Value;
         lblVideoCounter.Text = every > 0
-            ? Localization.F("Đã xem: {0} / {1} video (sẽ tự tải lại trang khi đủ)", count, every)
+            ? Localization.F("Đã xem: {0} / {1} video", count, every)
             : Localization.F("Đã xem: {0} video", count);
     }
 
@@ -144,6 +151,19 @@ public sealed partial class MainForm
         btnVideoBack.Enabled = available;
         btnVideoForward.Enabled = available;
         btnVideoPlayPause.Enabled = available;
+        volumeBar.Enabled = available;
+        btnMute.Enabled = available;
+
+        if (available && state is not null)
+        {
+            if (!volumeBar.Dragging)
+                volumeBar.SetVolume(state.Volume);
+            SetMuteText(state.Muted);
+        }
+        else
+        {
+            SetMuteText(false);
+        }
 
         if (!monitoring)
         {
@@ -196,6 +216,22 @@ public sealed partial class MainForm
 
         bool play = lastVideoState.Paused;
         _ = videoMonitor.RunCommandAsync(browser => browser.SetVideoPlaybackAsync(play));
+    }
+
+    private void SetMuteText(bool muted)
+    {
+        string key = muted ? "Bật âm" : "Tắt âm";
+        btnMute.Tag = key;
+        btnMute.Text = Localization.T(key);
+    }
+
+    private void BtnMute_Click(object? sender, EventArgs e)
+    {
+        if (lastVideoState is null)
+            return;
+
+        bool muted = !lastVideoState.Muted;
+        _ = videoMonitor.RunCommandAsync(browser => browser.SetVideoMutedAsync(muted));
     }
 
     private void BtnVideoBack_Click(object? sender, EventArgs e)
