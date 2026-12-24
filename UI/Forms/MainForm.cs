@@ -156,6 +156,7 @@ public sealed partial class MainForm : Form
         txtSelectorName.Enabled = idle;
         btnSaveSelector.Enabled = idle;
         btnDeleteSelector.Enabled = idle && cmbSavedSelectors.SelectedIndex >= 0;
+        btnEditSelector.Enabled = idle && cmbSavedSelectors.SelectedIndex >= 0;
         txtSelector.Enabled = idle;
         btnPickElement.Enabled = idle;
         btnValidateSelector.Enabled = idle;
@@ -219,8 +220,8 @@ public sealed partial class MainForm : Form
 
     private void UpdateConnectionStatus()
     {
-        if (browser.IsConnected && cmbTabs.SelectedItem is BrowserTab tab)
-            SetConnection(Localization.T("● Sẵn sàng"), UiTheme.Success, Localization.F("Đã chọn: {0} | {1}", tab.Title, ShortUrl(tab.Url)));
+        if (browser.IsConnected && cmbTabs.SelectedItem is BrowserTab)
+            SetConnection(Localization.T("● Sẵn sàng"), UiTheme.Success, string.Empty);
         else if (browser.IsBrowserConnected)
             SetConnection(Localization.T("● Đã kết nối"), UiTheme.Warning, Localization.T("Hãy quét tab và chọn một tab."));
         else
@@ -775,8 +776,19 @@ public sealed partial class MainForm : Form
         }
     }
 
-    private void BtnRefreshTabs_Click(object? sender, EventArgs e) =>
+    private bool hasScannedTabs;
+
+    private void BtnRefreshTabs_Click(object? sender, EventArgs e)
+    {
+        if (!hasScannedTabs)
+        {
+            hasScannedTabs = true;
+            btnRefreshTabs.Tag = "Quét lại Tab";
+            btnRefreshTabs.Text = Localization.T("Quét lại Tab");
+        }
+
         StartTrackedBrowserOperation(BtnRefreshTabsAsync);
+    }
 
     private async Task BtnRefreshTabsAsync()
     {
