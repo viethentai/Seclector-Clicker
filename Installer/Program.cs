@@ -192,7 +192,7 @@ internal sealed class InstallerForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 10,
+            RowCount = 11,
             Margin = Padding.Empty,
             Padding = Padding.Empty
         };
@@ -206,7 +206,9 @@ internal sealed class InstallerForm : Form
         body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        body.RowStyles.Add(new RowStyle(SizeType.Absolute, 14));
+        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         body.Controls.Add(new Label
         {
@@ -275,23 +277,17 @@ internal sealed class InstallerForm : Form
         uninstallEntry.Text = T("Tạo mục gỡ cài đặt trong Cài đặt Windows", "Add an uninstall entry in Windows Settings");
         body.Controls.Add(startShortcut, 0, 6);
         body.Controls.Add(uninstallEntry, 0, 7);
-        body.Controls.Add(new Label
-        {
-            Text = T("Chọn các mục bổ sung bạn muốn tạo.", "Choose the additional items you want to create."),
-            AutoSize = true,
-            ForeColor = Muted,
-            Font = new Font("Segoe UI", 9F),
-            Margin = new Padding(2, 12, 0, 0)
-        }, 0, 6);
+
 
         status.ForeColor = Muted;
         status.Text = "Bộ cài đã kèm ứng dụng và driver trình duyệt cho Windows.";
         status.Margin = new Padding(2, 0, 0, 5);
-        body.Controls.Add(status, 0, 8);
+        status.Text = T("Bộ cài đã kèm ứng dụng và driver trình duyệt cho Windows.", "The app and Windows browser driver are included.");
+        body.Controls.Add(status, 0, 9);
         progress.Dock = DockStyle.Fill;
-        progress.Height = 8;
+        progress.Height = 10;
         progress.Margin = new Padding(2, 0, 0, 0);
-        body.Controls.Add(progress, 0, 9);
+        body.Controls.Add(progress, 0, 10);
 
         var footer = new Panel
         {
@@ -386,9 +382,11 @@ internal sealed class InstallerForm : Form
             await using (var target = new FileStream(archivePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 await payload.CopyToAsync(target);
 
-            status.Text = "Đang cài đặt ứng dụng…";
+            status.Text = T("Đang giải nén ứng dụng…", "Extracting app files…");
+            progress.Style = ProgressBarStyle.Blocks;
+            progress.Value = 0;
             Directory.CreateDirectory(destination);
-            ExtractSafely(archivePath, destination);
+            await Task.Run(() => ExtractSafely(archivePath, destination, value => BeginInvoke(() => progress.Value = value)));
 
             var executable = Path.Combine(destination, "Auto Click Selector.exe");
             if (!File.Exists(executable))
@@ -439,7 +437,7 @@ internal sealed class InstallerForm : Form
             Process.Start(new ProcessStartInfo(executable) { UseShellExecute = true });
     }
 
-    private static void ExtractSafely(string archivePath, string destination)
+    private static void ExtractSafely(string archivePath, string destination, Action<int> reportProgress)
     {
         var root = Path.GetFullPath(destination);
         var rootPrefix = root.EndsWith(Path.DirectorySeparatorChar)
@@ -447,6 +445,7 @@ internal sealed class InstallerForm : Form
             : root + Path.DirectorySeparatorChar;
 
         using var archive = ZipFile.OpenRead(archivePath);
+        int total = Math.Max(1, archive.Entries.Count), done = 0;
         foreach (var entry in archive.Entries)
         {
             var outputPath = Path.GetFullPath(Path.Combine(root, entry.FullName));
@@ -464,6 +463,7 @@ internal sealed class InstallerForm : Form
             using var input = entry.Open();
             using var output = new FileStream(outputPath, FileMode.Create, FileAccess.Write, FileShare.None);
             input.CopyTo(output);
+            reportProgress(Math.Min(95, ++done * 95 / total));
         }
     }
 
