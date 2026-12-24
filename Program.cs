@@ -8,19 +8,19 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
-        ApplicationConfiguration.Initialize();
-
         if (args.Contains("--selftest"))
         {
             string stepFile = Path.Combine(AppContext.BaseDirectory, "selftest-step.txt");
 
             try
             {
-                File.WriteAllText(stepFile, "start\n");
+                File.WriteAllText(stepFile, "entered Main\n");
+                ApplicationConfiguration.Initialize();
+                File.AppendAllText(stepFile, "initialized WinForms\n");
 
                 using (var form = new MainForm())
                 {
-                    File.AppendAllText(stepFile, "constructed\n");
+                    File.AppendAllText(stepFile, "constructed form\n");
 
                     form.StartPosition = FormStartPosition.Manual;
                     form.Location = new Point(-32000, -32000);
@@ -33,10 +33,10 @@ internal static class Program
                     }
 
                     form.Hide();
-                    File.AppendAllText(stepFile, "shown\n");
+                    File.AppendAllText(stepFile, "shown and hidden form\n");
                 }
 
-                File.AppendAllText(stepFile, "disposed\n");
+                File.AppendAllText(stepFile, "disposed form; self-test passed\n");
                 Environment.ExitCode = 0;
             }
             catch (Exception exception)
@@ -55,6 +55,7 @@ internal static class Program
             return;
         }
 
+        ApplicationConfiguration.Initialize();
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         Application.ThreadException += (_, eventArgs) => ReportFatal(eventArgs.Exception);
         AppDomain.CurrentDomain.UnhandledException += (_, eventArgs) =>
