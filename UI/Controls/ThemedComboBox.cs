@@ -305,6 +305,8 @@ internal sealed class ComboPopup : Form
         DoubleBuffered = true;
         BackColor = UiTheme.Surface;
         Font = UiTheme.Body;
+        // Chừa viền 1px để thanh cuộn không đè lên đường viền bên phải.
+        Padding = new Padding(1);
         KeyPreview = true;
         KeyDown += (_, e) =>
         {
