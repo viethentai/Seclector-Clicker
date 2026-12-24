@@ -431,7 +431,7 @@ internal sealed class InstallerForm : Form
         key.SetValue("Publisher", "viethentai");
         key.SetValue("InstallLocation", installDirectory);
         key.SetValue("DisplayIcon", executable);
-        key.SetValue("UninstallString", $"\\"{executable}\\" --uninstall");
+        key.SetValue("UninstallString", $"\"{executable}\" --uninstall");
         key.SetValue("NoModify", 1, RegistryValueKind.DWord);
         key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
     }
