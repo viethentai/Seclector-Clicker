@@ -26,11 +26,15 @@ public sealed partial class MainForm
     private ThemedButton btnVideoPlayPause = null!;
     private ThemedButton btnVideoForward = null!;
 
+    private SectionCard BuildVideoCard()
+    {
+        var card = new SectionCard("5. Click khi hết video");
+        BuildVideoSection(card);
+        return card;
+    }
+
     private void BuildVideoSection(SectionCard card)
     {
-        card.AddRow(CreateHint(
-            "Bật để theo dõi video đang phát trên tab đã chọn và tự chuyển sang video mới khi hết. Tắt thì không đọc tiến trình video."));
-
         toggleAutoNextVideo = new ToggleSwitch
         {
             Text = Localization.T("Tự click Selector khi hết video"),
@@ -46,8 +50,6 @@ public sealed partial class MainForm
         };
         card.AddRow(toggleAutoNextVideo);
 
-        card.AddRow(CreateHint(
-            "Tự tải lại trang sau mỗi N video đã xem (0 = tắt). Video bị bỏ qua bởi theo dõi từ khóa không được tính."));
         numAutoReload = CreateNumeric(minimum: 0m, maximum: 9999m,
             value: Math.Max(0, SettingsStore.Current.AutoReloadEveryVideos), increment: 1m, decimalPlaces: 0);
         numAutoReload.ValueChanged += (_, _) =>
