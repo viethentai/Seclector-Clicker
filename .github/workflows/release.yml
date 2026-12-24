@@ -43,6 +43,15 @@ jobs:
             -p:DebugType=None `
             -p:DebugSymbols=false
 
+      - name: Copy Playwright driver into publish folder
+        shell: pwsh
+        run: |
+          $source = Get-ChildItem "./bin/Release/net10.0-windows" -Directory -Recurse -Force |
+            Where-Object { $_.Name -eq ".playwright" -and (Test-Path (Join-Path $_.FullName "node/win32_x64/node.exe")) } |
+            Select-Object -First 1
+          if (!$source) { throw "Playwright driver output was not found under bin/Release/net10.0-windows." }
+          Copy-Item -Path $source.FullName -Destination "./publish/win-x64/" -Recurse -Force
+
       - name: Verify bundled Playwright driver
         shell: pwsh
         run: |
