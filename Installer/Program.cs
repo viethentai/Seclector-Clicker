@@ -82,10 +82,10 @@ internal sealed class InstallerForm : Form
 
     public InstallerForm()
     {
-        Text = "Seclector-Clicker Setup";
-        ClientSize = new Size(780, 500);
-        MinimumSize = new Size(780, 500);
-        MaximumSize = new Size(780, 500);
+        Text = "Cài đặt Seclector-Clicker";
+        ClientSize = new Size(840, 520);
+        MinimumSize = new Size(840, 520);
+        MaximumSize = new Size(840, 520);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
@@ -108,143 +108,195 @@ internal sealed class InstallerForm : Form
             Margin = Padding.Empty,
             Padding = Padding.Empty
         };
-        shell.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 235));
+        shell.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 248));
         shell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         Controls.Add(shell);
 
-        var sidebar = new Panel { Dock = DockStyle.Fill, BackColor = Ink, Padding = new Padding(28, 30, 24, 24) };
+        var sidebar = new Panel { Dock = DockStyle.Fill, BackColor = Ink, Padding = new Padding(30, 32, 24, 24) };
         shell.Controls.Add(sidebar, 0, 0);
 
         var appIcon = new PictureBox
         {
-            Size = new Size(58, 58),
+            Size = new Size(60, 60),
             SizeMode = PictureBoxSizeMode.Zoom,
             Image = Icon?.ToBitmap(),
-            Location = new Point(28, 34)
+            Location = new Point(30, 34)
         };
         sidebar.Controls.Add(appIcon);
 
-        var brand = new Label
+        sidebar.Controls.Add(new Label
         {
             Text = "Seclector-Clicker",
             ForeColor = Color.White,
             Font = new Font("Segoe UI Semibold", 16F),
             AutoSize = true,
-            Location = new Point(28, 112)
-        };
-        sidebar.Controls.Add(brand);
+            Location = new Point(30, 112)
+        });
 
-        var tagline = new Label
+        sidebar.Controls.Add(new Label
         {
-            Text = "Windows installer",
+            Text = "Trình cài đặt Windows",
             ForeColor = Color.FromArgb(185, 198, 216),
             Font = new Font("Segoe UI", 10F),
             AutoSize = true,
-            Location = new Point(30, 148)
-        };
-        sidebar.Controls.Add(tagline);
+            Location = new Point(32, 149)
+        });
 
-        var features = new Label
+        sidebar.Controls.Add(new Label
         {
-            Text = "✓  Offline installation\n\n✓  .NET runtime included\n\n✓  Browser driver included",
+            Text = "✓  Cài đặt ngoại tuyến\\n\\n✓  Đã kèm .NET Runtime\\n\\n✓  Đã kèm driver trình duyệt",
             ForeColor = Color.FromArgb(226, 233, 242),
             Font = new Font("Segoe UI", 9.5F),
             AutoSize = true,
-            Location = new Point(30, 220)
-        };
-        sidebar.Controls.Add(features);
+            Location = new Point(32, 220)
+        });
 
-        var content = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(36, 34, 36, 24) };
+        var content = new Panel
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Color.White,
+            Padding = new Padding(40, 32, 40, 24)
+        };
         shell.Controls.Add(content, 1, 0);
 
-        var heading = new Label
+        var body = new TableLayoutPanel
         {
-            Text = "Install Seclector-Clicker",
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 10,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
+        };
+        body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        body.RowStyles.Add(new RowStyle(SizeType.Absolute, 20));
+        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        body.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        body.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        body.RowStyles.Add(new RowStyle(SizeType.Absolute, 14));
+
+        body.Controls.Add(new Label
+        {
+            Text = "Cài đặt Seclector-Clicker",
             AutoSize = true,
             ForeColor = Ink,
             Font = new Font("Segoe UI Semibold", 20F),
-            Location = new Point(36, 34)
-        };
-        content.Controls.Add(heading);
+            Margin = new Padding(0, 2, 0, 0)
+        }, 0, 0);
 
-        var introduction = new Label
+        body.Controls.Add(new Label
         {
-            Text = "Choose where to install the app. You can change this folder before continuing.",
+            Text = "Chọn thư mục cài đặt. Bạn có thể đổi thư mục trước khi tiếp tục.",
             AutoSize = false,
-            Size = new Size(470, 48),
+            Dock = DockStyle.Fill,
+            Height = 42,
             ForeColor = Muted,
             Font = new Font("Segoe UI", 10F),
-            Location = new Point(38, 82)
-        };
-        content.Controls.Add(introduction);
+            Margin = new Padding(2, 8, 0, 0)
+        }, 0, 1);
 
-        var folderLabel = new Label
+        body.Controls.Add(new Label
         {
-            Text = "Installation folder",
+            Text = "Thư mục cài đặt",
             AutoSize = true,
             ForeColor = Ink,
             Font = new Font("Segoe UI Semibold", 10F),
-            Location = new Point(38, 166)
-        };
-        content.Controls.Add(folderLabel);
+            Margin = new Padding(2, 0, 0, 7)
+        }, 0, 3);
 
-        installPath.Location = new Point(38, 194);
-        installPath.Size = new Size(375, 32);
-        content.Controls.Add(installPath);
+        var folderRow = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            Margin = new Padding(0, 0, 0, 0),
+            Padding = Padding.Empty
+        };
+        folderRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        folderRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 102));
+        installPath.Dock = DockStyle.Fill;
+        installPath.Margin = new Padding(2, 0, 12, 0);
+        folderRow.Controls.Add(installPath, 0, 0);
 
         var browseButton = new Button
         {
-            Text = "Browse…",
-            Location = new Point(423, 191),
-            Size = new Size(96, 37),
+            Text = "Chọn…",
+            Dock = DockStyle.Fill,
             FlatStyle = FlatStyle.Flat,
             ForeColor = Ink,
+            BackColor = Color.White,
             Font = new Font("Segoe UI", 9.5F),
-            Cursor = Cursors.Hand
+            Cursor = Cursors.Hand,
+            Margin = Padding.Empty
         };
+        browseButton.FlatAppearance.BorderColor = Color.FromArgb(205, 214, 225);
         browseButton.Click += Browse;
-        content.Controls.Add(browseButton);
+        folderRow.Controls.Add(browseButton, 1, 0);
+        body.Controls.Add(folderRow, 0, 4);
 
-        desktopShortcut.Location = new Point(39, 253);
-        content.Controls.Add(desktopShortcut);
+        desktopShortcut.Margin = new Padding(2, 17, 0, 0);
+        desktopShortcut.Text = "Tạo lối tắt trên màn hình Desktop";
+        body.Controls.Add(desktopShortcut, 0, 5);
 
-        var info = new Label
+        body.Controls.Add(new Label
         {
-            Text = "A Start menu shortcut and an uninstall entry will also be created.",
+            Text = "Lối tắt Menu Bắt đầu và mục gỡ cài đặt cũng sẽ được tạo.",
             AutoSize = true,
             ForeColor = Muted,
             Font = new Font("Segoe UI", 9F),
-            Location = new Point(39, 287)
-        };
-        content.Controls.Add(info);
+            Margin = new Padding(2, 12, 0, 0)
+        }, 0, 6);
 
-        status.Location = new Point(39, 344);
-        content.Controls.Add(status);
-
-        progress.Location = new Point(39, 371);
-        progress.Size = new Size(480, 8);
-        content.Controls.Add(progress);
+        status.ForeColor = Muted;
+        status.Text = "Bộ cài đã kèm ứng dụng và driver trình duyệt cho Windows.";
+        status.Margin = new Padding(2, 0, 0, 5);
+        body.Controls.Add(status, 0, 8);
+        progress.Dock = DockStyle.Fill;
+        progress.Height = 8;
+        progress.Margin = new Padding(2, 0, 0, 0);
+        body.Controls.Add(progress, 0, 9);
 
         var footer = new Panel
         {
             Dock = DockStyle.Bottom,
             Height = 70,
-            BackColor = Surface
+            BackColor = Surface,
+            Padding = new Padding(0, 14, 0, 0)
         };
+
+        var actions = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Right,
+            Width = 245,
+            Height = 54,
+            FlowDirection = FlowDirection.RightToLeft,
+            WrapContents = false,
+            Padding = Padding.Empty,
+            Margin = Padding.Empty
+        };
+        primaryButton.Text = "Cài đặt";
+        primaryButton.Margin = Padding.Empty;
+        primaryButton.FlatAppearance.BorderSize = 0;
+        cancelButton.Text = "Hủy";
+        cancelButton.Margin = new Padding(0, 0, 12, 0);
+        actions.Controls.Add(primaryButton);
+        actions.Controls.Add(cancelButton);
+        footer.Controls.Add(actions);
+
+        content.Controls.Add(body);
         content.Controls.Add(footer);
         footer.BringToFront();
-
-        cancelButton.Location = new Point(291, 15);
-        primaryButton.Location = new Point(401, 15);
-        footer.Controls.Add(cancelButton);
-        footer.Controls.Add(primaryButton);
     }
 
     private void Browse(object? sender, EventArgs e)
     {
         using var dialog = new FolderBrowserDialog
         {
-            Description = "Choose the folder where Seclector-Clicker will be installed.",
+            Description = "Chọn thư mục cài đặt Seclector-Clicker.",
             UseDescriptionForTitle = true,
             SelectedPath = Directory.Exists(installPath.Text)
                 ? installPath.Text
@@ -266,7 +318,7 @@ internal sealed class InstallerForm : Form
 
         if (string.IsNullOrWhiteSpace(installPath.Text))
         {
-            MessageBox.Show(this, "Choose an installation folder first.", Text,
+            MessageBox.Show(this, "Vui lòng chọn thư mục cài đặt.", Text,
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
@@ -278,7 +330,7 @@ internal sealed class InstallerForm : Form
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"The installation folder is not valid.\n\n{ex.Message}", Text,
+            MessageBox.Show(this, $"Thư mục cài đặt không hợp lệ.\n\n{ex.Message}", Text,
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
@@ -286,7 +338,7 @@ internal sealed class InstallerForm : Form
         primaryButton.Enabled = false;
         cancelButton.Enabled = false;
         desktopShortcut.Enabled = false;
-        status.Text = "Preparing app files…";
+        status.Text = "Đang chuẩn bị tệp ứng dụng…";
         progress.Visible = true;
         progress.Style = ProgressBarStyle.Marquee;
         var archivePath = Path.Combine(Path.GetTempPath(), $"Seclector-Clicker-{Guid.NewGuid():N}.zip");
@@ -295,19 +347,19 @@ internal sealed class InstallerForm : Form
         {
             var payload = System.Reflection.Assembly.GetExecutingAssembly()
                 .GetManifestResourceStream("SeclectorClickerSetup.payload.zip")
-                ?? throw new InvalidDataException("The installer does not contain its app payload.");
+                ?? throw new InvalidDataException("Bộ cài không có dữ liệu ứng dụng.");
 
             await using (payload)
             await using (var target = new FileStream(archivePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 await payload.CopyToAsync(target);
 
-            status.Text = "Installing application files…";
+            status.Text = "Đang cài đặt ứng dụng…";
             Directory.CreateDirectory(destination);
             ExtractSafely(archivePath, destination);
 
             var executable = Path.Combine(destination, "Auto Click Selector.exe");
             if (!File.Exists(executable))
-                throw new InvalidDataException("The installer payload did not contain Auto Click Selector.exe.");
+                throw new InvalidDataException("Gói cài đặt không có tệp Auto Click Selector.exe.");
 
             CreateStartMenuShortcut(executable, destination);
             if (desktopShortcut.Checked)
@@ -318,10 +370,10 @@ internal sealed class InstallerForm : Form
             RegisterUninstaller(executable, destination);
             progress.Style = ProgressBarStyle.Blocks;
             progress.Value = 100;
-            status.Text = "Installation complete. Seclector-Clicker is ready.";
-            primaryButton.Text = "Run app";
+            status.Text = "Cài đặt hoàn tất. Seclector-Clicker đã sẵn sàng.";
+            primaryButton.Text = "Mở ứng dụng";
             primaryButton.Enabled = true;
-            cancelButton.Text = "Close";
+            cancelButton.Text = "Đóng";
             cancelButton.Enabled = true;
             primaryButton.Click -= InstallButtonClick;
             primaryButton.Click += RunApp;
@@ -329,9 +381,9 @@ internal sealed class InstallerForm : Form
         catch (Exception ex)
         {
             progress.Style = ProgressBarStyle.Blocks;
-            status.Text = "Installation failed.";
+            status.Text = "Cài đặt không thành công.";
             MessageBox.Show(this,
-                $"Could not install Seclector-Clicker. The installer may be damaged; download it again and retry.\n\n{ex.Message}",
+                $"Không thể cài Seclector-Clicker. Bộ cài có thể bị lỗi; hãy tải lại rồi thử lại.\n\n{ex.Message}",
                 Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
             primaryButton.Enabled = true;
             cancelButton.Enabled = true;
