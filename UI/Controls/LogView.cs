@@ -15,7 +15,7 @@ public sealed class LogView : Control
     private const int MaxRichHeight = 30000;
     private const int CornerRadius = 10;
     private const int Inset = 8;
-    private const int BarWidth = 10;
+    private const int BarWidth = 0;
     private const int WheelStepPixels = 40;
 
     private readonly List<LogEntry> entries = new();
@@ -54,7 +54,7 @@ public sealed class LogView : Control
             Location = Point.Empty
         };
 
-        scrollBar = new ThemedScrollBar { Width = BarWidth };
+        scrollBar = new ThemedScrollBar { Width = BarWidth, Visible = false };
         scrollBar.ValueChanged += (_, _) => output.Top = -scrollBar.Value;
 
         viewport.Controls.Add(output);
@@ -126,6 +126,26 @@ public sealed class LogView : Control
         }
 
         File.WriteAllText(path, builder.ToString(), Encoding.UTF8);
+    }
+
+    /// <summary>Sao chép các mục nhật ký đang hiển thị sau khi áp dụng bộ lọc và tìm kiếm.</summary>
+    public void CopyVisibleToClipboard()
+    {
+        var builder = new StringBuilder();
+
+        foreach (LogEntry entry in entries)
+        {
+            if (!Matches(entry))
+                continue;
+
+            builder
+                .Append('[').Append(entry.Time.ToString("yyyy-MM-dd HH:mm:ss")).Append("] ")
+                .Append(LevelLabel(entry.Level)).Append("  ")
+                .AppendLine(entry.Message);
+        }
+
+        if (builder.Length > 0)
+            Clipboard.SetText(builder.ToString());
     }
 
     public void RefreshTheme()
