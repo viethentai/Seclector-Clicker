@@ -10,11 +10,11 @@ public sealed partial class BrowserController
     /// Chọn video "đúng" trong một frame: ưu tiên video đang hiển thị, đang trong khung nhìn,
     /// đang phát, có thời lượng, rồi mới đến diện tích.
     /// </summary>
-    private const string PickVideoFunction = """
-        const pickVideo = () => {
+    private const string PickMediaFunction = """
+        const pickMedia = () => {
           let best = null;
           let bestScore = -1;
-          for (const v of document.querySelectorAll('video')) {
+          for (const v of document.querySelectorAll('video, audio')) {
             if (!(v.readyState > 0 || v.currentSrc)) continue;
             const r = v.getBoundingClientRect();
             const cs = getComputedStyle(v);
@@ -36,11 +36,11 @@ public sealed partial class BrowserController
             window.__acsHooked = true;
             window.__acsEnds = 0;
             document.addEventListener('ended', (e) => {
-              if (e.target && e.target.tagName === 'VIDEO') window.__acsEnds++;
+              if (e.target instanceof HTMLMediaElement) window.__acsEnds++;
             }, true);
           }
-          " + PickVideoFunction + @"
-          const hit = pickVideo();
+          " + PickMediaFunction + @"
+          const hit = pickMedia();
           if (!hit) return null;
           const v = hit.el;
           return {
@@ -50,14 +50,15 @@ public sealed partial class BrowserController
             paused: v.paused,
             ended: v.ended,
             endCount: window.__acsEnds || 0,
+            mediaType: v.tagName.toLowerCase(),
             volume: v.volume,
             muted: v.muted
           };
         }";
 
     private const string PlayVideoScript =
-        "(play) => {" + PickVideoFunction + @"
-          const hit = pickVideo();
+        "(play) => {" + PickMediaFunction + @"
+          const hit = pickMedia();
           if (!hit) return false;
           const v = hit.el;
           if (play) {
@@ -70,8 +71,8 @@ public sealed partial class BrowserController
         }";
 
     private const string SeekVideoScript =
-        "(seconds) => {" + PickVideoFunction + @"
-          const hit = pickVideo();
+        "(seconds) => {" + PickMediaFunction + @"
+          const hit = pickMedia();
           if (!hit) return false;
           const v = hit.el;
           const max = isFinite(v.duration) && v.duration > 0 ? v.duration : seconds;
@@ -157,16 +158,16 @@ public sealed partial class BrowserController
     private IFrame? lastVideoFrame;
 
     private const string SetVolumeScript =
-        "(volume) => {" + PickVideoFunction + @"
-          const hit = pickVideo();
+        "(volume) => {" + PickMediaFunction + @"
+          const hit = pickMedia();
           if (!hit) return false;
           hit.el.volume = Math.max(0, Math.min(1, volume));
           return true;
         }";
 
     private const string SetMutedScript =
-        "(muted) => {" + PickVideoFunction + @"
-          const hit = pickVideo();
+        "(muted) => {" + PickMediaFunction + @"
+          const hit = pickMedia();
           if (!hit) return false;
           hit.el.muted = muted;
           return true;
