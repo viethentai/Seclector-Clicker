@@ -12,6 +12,13 @@ public sealed partial class BrowserController
     /// </summary>
     private const string PickMediaFunction = """
         const pickMedia = () => {
+          // Giữ nguyên media đã chọn khi người dùng tạm dừng. Nếu không ghim,
+          // audio bị pause sẽ mất ưu tiên và ứng dụng có thể nhảy sang video kế tiếp.
+          const pinned = window.__acsSelectedMedia;
+          if (pinned && pinned.isConnected && isFinite(pinned.duration) && pinned.duration > 0) {
+            return { el: pinned, score: 2e12 };
+          }
+
           let best = null;
           let bestScore = -1;
           for (const v of document.querySelectorAll('video, audio')) {
@@ -22,12 +29,11 @@ public sealed partial class BrowserController
             const inView = visible && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
             const playing = !v.paused && !v.ended;
             const hasDuration = isFinite(v.duration) && v.duration > 0;
-            // Ưu tiên media đang phát trước: audio của TikTok Photo Mode thường bị ẩn
-            // hoặc không có kích thước, nhưng vẫn là nguồn thời gian cần theo dõi.
             const score = (playing ? 1e12 : 0) + (hasDuration ? 1e10 : 0) +
               (inView ? 1e8 : 0) + (visible ? 1e7 : 0) + Math.min(r.width * r.height, 999999);
             if (score > bestScore) { best = v; bestScore = score; }
           }
+          if (best) window.__acsSelectedMedia = best;
           return best ? { el: best, score: bestScore } : null;
         };
         """;
@@ -244,6 +250,7 @@ public sealed partial class BrowserController
                     .First;
 
                 await target.ClickAsync(new LocatorClickOptions { Timeout = 1500 });
+                await ClearTrackedMediaAsync(currentPage);
                 return;
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
@@ -252,7 +259,10 @@ public sealed partial class BrowserController
             }
 
             if (await TryClickWithScriptAsync(currentPage, selector))
+            {
+                await ClearTrackedMediaAsync(currentPage);
                 return;
+            }
 
             if (DateTime.UtcNow >= deadline)
                 break;
@@ -305,6 +315,20 @@ public sealed partial class BrowserController
         }
 
         return sum;
+    }
+
+    private static async Task ClearTrackedMediaAsync(IPage page)
+    {
+        foreach (IFrame frame in page.Frames)
+        {
+            try
+            {
+                await frame.EvaluateAsync("() => { window.__acsSelectedMedia = null; }");
+            }
+            catch (PlaywrightException)
+            {
+            }
+        }
     }
 
     private static async Task<bool> TryClickWithScriptAsync(IPage page, string selector)
