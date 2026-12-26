@@ -4,6 +4,8 @@ public sealed class VideoPlaybackState
 {
     public double Score { get; set; }
 
+    public string MediaType { get; set; } = "video";
+
     public double Duration { get; set; }
 
     public double CurrentTime { get; set; }

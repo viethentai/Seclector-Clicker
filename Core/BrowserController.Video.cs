@@ -7,14 +7,21 @@ namespace AutoClickSelector.Core;
 public sealed partial class BrowserController
 {
     /// <summary>
-    /// Chọn video "đúng" trong một frame: ưu tiên video đang hiển thị, đang trong khung nhìn,
-    /// đang phát, có thời lượng, rồi mới đến diện tích.
+    /// Chọn media đang hoạt động trong một frame: ưu tiên media đang phát và có thời lượng,
+    /// sau đó mới xét mức độ hiển thị và diện tích. Điều này hỗ trợ audio ẩn của bài đăng ảnh.
     /// </summary>
-    private const string PickVideoFunction = """
-        const pickVideo = () => {
+    private const string PickMediaFunction = """
+        const pickMedia = () => {
+          // Giữ nguyên media đã chọn khi người dùng tạm dừng. Nếu không ghim,
+          // audio bị pause sẽ mất ưu tiên và ứng dụng có thể nhảy sang video kế tiếp.
+          const pinned = window.__acsSelectedMedia;
+          if (pinned && pinned.isConnected && isFinite(pinned.duration) && pinned.duration > 0) {
+            return { el: pinned, score: 2e12 };
+          }
+
           let best = null;
           let bestScore = -1;
-          for (const v of document.querySelectorAll('video')) {
+          for (const v of document.querySelectorAll('video, audio')) {
             if (!(v.readyState > 0 || v.currentSrc)) continue;
             const r = v.getBoundingClientRect();
             const cs = getComputedStyle(v);
@@ -22,10 +29,11 @@ public sealed partial class BrowserController
             const inView = visible && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
             const playing = !v.paused && !v.ended;
             const hasDuration = isFinite(v.duration) && v.duration > 0;
-            const score = (visible ? 1e9 : 0) + (inView ? 1e8 : 0) + (playing ? 1e7 : 0) +
-              (hasDuration ? 1e6 : 0) + Math.min(r.width * r.height, 999999);
+            const score = (playing ? 1e12 : 0) + (hasDuration ? 1e10 : 0) +
+              (inView ? 1e8 : 0) + (visible ? 1e7 : 0) + Math.min(r.width * r.height, 999999);
             if (score > bestScore) { best = v; bestScore = score; }
           }
+          if (best) window.__acsSelectedMedia = best;
           return best ? { el: best, score: bestScore } : null;
         };
         """;
@@ -36,11 +44,11 @@ public sealed partial class BrowserController
             window.__acsHooked = true;
             window.__acsEnds = 0;
             document.addEventListener('ended', (e) => {
-              if (e.target && e.target.tagName === 'VIDEO') window.__acsEnds++;
+              if (e.target instanceof HTMLMediaElement) window.__acsEnds++;
             }, true);
           }
-          " + PickVideoFunction + @"
-          const hit = pickVideo();
+          " + PickMediaFunction + @"
+          const hit = pickMedia();
           if (!hit) return null;
           const v = hit.el;
           return {
@@ -50,14 +58,15 @@ public sealed partial class BrowserController
             paused: v.paused,
             ended: v.ended,
             endCount: window.__acsEnds || 0,
+            mediaType: v.tagName.toLowerCase(),
             volume: v.volume,
             muted: v.muted
           };
         }";
 
     private const string PlayVideoScript =
-        "(play) => {" + PickVideoFunction + @"
-          const hit = pickVideo();
+        "(play) => {" + PickMediaFunction + @"
+          const hit = pickMedia();
           if (!hit) return false;
           const v = hit.el;
           if (play) {
@@ -70,8 +79,8 @@ public sealed partial class BrowserController
         }";
 
     private const string SeekVideoScript =
-        "(seconds) => {" + PickVideoFunction + @"
-          const hit = pickVideo();
+        "(seconds) => {" + PickMediaFunction + @"
+          const hit = pickMedia();
           if (!hit) return false;
           const v = hit.el;
           const max = isFinite(v.duration) && v.duration > 0 ? v.duration : seconds;
@@ -157,16 +166,16 @@ public sealed partial class BrowserController
     private IFrame? lastVideoFrame;
 
     private const string SetVolumeScript =
-        "(volume) => {" + PickVideoFunction + @"
-          const hit = pickVideo();
+        "(volume) => {" + PickMediaFunction + @"
+          const hit = pickMedia();
           if (!hit) return false;
           hit.el.volume = Math.max(0, Math.min(1, volume));
           return true;
         }";
 
     private const string SetMutedScript =
-        "(muted) => {" + PickVideoFunction + @"
-          const hit = pickVideo();
+        "(muted) => {" + PickMediaFunction + @"
+          const hit = pickMedia();
           if (!hit) return false;
           hit.el.muted = muted;
           return true;
@@ -241,6 +250,7 @@ public sealed partial class BrowserController
                     .First;
 
                 await target.ClickAsync(new LocatorClickOptions { Timeout = 1500 });
+                await ClearTrackedMediaAsync(currentPage);
                 return;
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
@@ -249,7 +259,10 @@ public sealed partial class BrowserController
             }
 
             if (await TryClickWithScriptAsync(currentPage, selector))
+            {
+                await ClearTrackedMediaAsync(currentPage);
                 return;
+            }
 
             if (DateTime.UtcNow >= deadline)
                 break;
@@ -302,6 +315,20 @@ public sealed partial class BrowserController
         }
 
         return sum;
+    }
+
+    private static async Task ClearTrackedMediaAsync(IPage page)
+    {
+        foreach (IFrame frame in page.Frames)
+        {
+            try
+            {
+                await frame.EvaluateAsync("() => { window.__acsSelectedMedia = null; }");
+            }
+            catch (PlaywrightException)
+            {
+            }
+        }
     }
 
     private static async Task<bool> TryClickWithScriptAsync(IPage page, string selector)

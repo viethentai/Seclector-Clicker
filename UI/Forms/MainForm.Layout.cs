@@ -249,7 +249,7 @@ public sealed partial class MainForm
         bodyColumns.Controls.Add(left, 0, 0);
         bodyColumns.Controls.Add(right, 1, 0);
 
-        bodyBar = new ThemedScrollBar { Dock = DockStyle.Right, Width = 10 };
+        bodyBar = new ThemedScrollBar { Dock = DockStyle.Right, Width = 0, Visible = false };
         bodyBar.ValueChanged += (_, _) => bodyColumns.Top = -bodyBar.Value;
 
         bodyHost = new Panel { Dock = DockStyle.Fill, BackColor = UiTheme.Background };
@@ -436,15 +436,16 @@ public sealed partial class MainForm
             Dock = DockStyle.Fill,
             AutoSize = false,
             Height = 32,
-            ColumnCount = 4,
+            ColumnCount = 5,
             RowCount = 1,
             BackColor = UiTheme.Surface,
             Margin = new Padding(0, 0, 0, 8)
         };
-        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 46));
-        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22));
-        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16));
-        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 16));
+        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40));
+        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20));
+        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 13));
+        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 13));
+        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 14));
         toolbar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         txtLogSearch = CreateTextBox("Tìm trong nhật ký...");
@@ -461,6 +462,11 @@ public sealed partial class MainForm
         btnLogExport.Dock = DockStyle.Fill;
         btnLogExport.Margin = new Padding(0, 0, 8, 0);
 
+        var btnLogCopy = CreateButton("Sao chép", ButtonVariant.Secondary,
+            (_, _) => logView.CopyVisibleToClipboard());
+        btnLogCopy.Dock = DockStyle.Fill;
+        btnLogCopy.Margin = new Padding(0, 0, 8, 0);
+
         btnLogClear = CreateButton("Xoá nhật ký", ButtonVariant.Ghost, BtnLogClear_Click);
         btnLogClear.Dock = DockStyle.Fill;
         btnLogClear.Margin = new Padding(0);
@@ -468,7 +474,8 @@ public sealed partial class MainForm
         toolbar.Controls.Add(txtLogSearch, 0, 0);
         toolbar.Controls.Add(cmbLogFilter, 1, 0);
         toolbar.Controls.Add(btnLogExport, 2, 0);
-        toolbar.Controls.Add(btnLogClear, 3, 0);
+        toolbar.Controls.Add(btnLogCopy, 3, 0);
+        toolbar.Controls.Add(btnLogClear, 4, 0);
 
         card.AddRow(toolbar, 8);
 

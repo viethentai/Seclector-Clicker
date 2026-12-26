@@ -269,7 +269,7 @@ public sealed class ThemedComboBox : Control
 
 internal sealed class ComboPopup : Form
 {
-    private const int ScrollBarWidth = 10;
+    private const int ScrollBarWidth = 0;
     private const int CornerRadius = 8;
     private const int AnimationMilliseconds = 180;
 
@@ -319,6 +319,7 @@ internal sealed class ComboPopup : Form
         {
             Dock = DockStyle.Right,
             Width = ScrollBarWidth,
+            Visible = false,
             Margin = new Padding(0, CornerRadius, 0, CornerRadius)
         };
         scrollBar.ValueChanged += (_, _) => ClearHoverAndRedraw();

@@ -187,11 +187,11 @@ public sealed partial class MainForm
         lblVideoTime.Text = $"{FormatVideoTime(state.CurrentTime)} / {FormatVideoTime(state.Duration)}";
 
         if (state.Ended)
-            SetVideoStateLabel("Video đã hết", UiTheme.Warning);
+            SetVideoStateLabel(state.MediaType == "audio" ? "Nhạc đã hết" : "Video đã hết", UiTheme.Warning);
         else if (state.Paused)
-            SetVideoStateLabel("Đang tạm dừng", UiTheme.TextMuted);
+            SetVideoStateLabel(state.MediaType == "audio" ? "Nhạc đang tạm dừng" : "Đang tạm dừng", UiTheme.TextMuted);
         else
-            SetVideoStateLabel("Đang phát", UiTheme.Success);
+            SetVideoStateLabel(state.MediaType == "audio" ? "Đang phát nhạc cùng ảnh" : "Đang phát video", UiTheme.Success);
 
         SetPlayPauseText(state.Paused ? "Tiếp tục" : "Tạm dừng");
     }
@@ -215,6 +215,10 @@ public sealed partial class MainForm
             return;
 
         bool play = lastVideoState.Paused;
+        AutomationPauseGate.IsPaused = !play;
+        Log(ActivityLevel.Info, Localization.T(play
+            ? "Đã tiếp tục phát và bật lại toàn bộ chức năng click."
+            : "Đã tạm dừng phát và tạm dừng toàn bộ chức năng click."));
         _ = videoMonitor.RunCommandAsync(browser => browser.SetVideoPlaybackAsync(play));
     }
 

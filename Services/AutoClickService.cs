@@ -41,6 +41,7 @@ public sealed class AutoClickService
 
         while (!token.IsCancellationRequested)
         {
+            await AutomationPauseGate.WaitIfPausedAsync(token);
             bool connectionLost = false;
             bool skippedDuplicate = false;
 
@@ -52,6 +53,7 @@ public sealed class AutoClickService
 
             try
             {
+                await AutomationPauseGate.WaitIfPausedAsync(token);
                 // Luôn bỏ qua click trùng khi phần tử không đổi.
                 string? signature = await browser.GetElementSignatureAsync(selector);
 

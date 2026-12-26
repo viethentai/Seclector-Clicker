@@ -46,6 +46,7 @@ public sealed class KeywordWatcherService
 
         while (!token.IsCancellationRequested)
         {
+            await AutomationPauseGate.WaitIfPausedAsync(token);
             int delay = PollMilliseconds;
             bool connectionLost = false;
 
@@ -85,6 +86,7 @@ public sealed class KeywordWatcherService
                         "Phát hiện từ khóa \"{0}\" trong \"{1}\". Đang chuyển video...", keyword, snippet));
 
                     string how;
+                    await AutomationPauseGate.WaitIfPausedAsync(token);
                     await clickGate.WaitAsync(token);
                     try
                     {
