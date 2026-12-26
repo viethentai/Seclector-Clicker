@@ -26,7 +26,7 @@ public sealed partial class MainForm
             MinimizeBox = false,
             ShowInTaskbar = false,
             StartPosition = FormStartPosition.CenterParent,
-            ClientSize = new Size(390, 150),
+            ClientSize = new Size(360, 164),
             BackColor = UiTheme.Surface,
             Font = UiTheme.Body
         };
@@ -39,7 +39,7 @@ public sealed partial class MainForm
             ForeColor = UiTheme.TextPrimary,
             BackColor = Color.Transparent,
             AutoSize = true,
-            Location = new Point(24, 24)
+            Location = new Point(24, 42)
         };
 
         var btnExit = new ThemedButton
@@ -47,7 +47,7 @@ public sealed partial class MainForm
             Text = Localization.T("Thoát"),
             Variant = ButtonVariant.Danger,
             Tag = "Thoát",
-            Bounds = new Rectangle(24, 90, 110, 36)
+            Bounds = new Rectangle(24, 104, 112, 38)
         };
         btnExit.Click += (_, _) =>
         {
@@ -60,7 +60,7 @@ public sealed partial class MainForm
             Text = Localization.T("Thu nhỏ xuống khay"),
             Variant = ButtonVariant.Secondary,
             Tag = "Thu nhỏ xuống khay",
-            Bounds = new Rectangle(146, 90, 220, 36)
+            Bounds = new Rectangle(148, 104, 188, 38)
         };
         btnMinimize.Click += (_, _) =>
         {
