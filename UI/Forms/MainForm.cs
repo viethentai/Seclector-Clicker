@@ -1173,6 +1173,8 @@ public sealed partial class MainForm : Form
             return;
         }
 
+        await AutomationPauseGate.WaitIfPausedAsync(CancellationToken.None);
+
         if (!await clickGate.WaitAsync(0))
         {
             Log(ActivityLevel.Warning, Localization.T("Đang có thao tác khác. Vui lòng thử lại."));
