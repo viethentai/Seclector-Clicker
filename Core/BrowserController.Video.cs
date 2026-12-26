@@ -7,8 +7,8 @@ namespace AutoClickSelector.Core;
 public sealed partial class BrowserController
 {
     /// <summary>
-    /// Chọn video "đúng" trong một frame: ưu tiên video đang hiển thị, đang trong khung nhìn,
-    /// đang phát, có thời lượng, rồi mới đến diện tích.
+    /// Chọn media đang hoạt động trong một frame: ưu tiên media đang phát và có thời lượng,
+    /// sau đó mới xét mức độ hiển thị và diện tích. Điều này hỗ trợ audio ẩn của bài đăng ảnh.
     /// </summary>
     private const string PickMediaFunction = """
         const pickMedia = () => {
@@ -22,8 +22,10 @@ public sealed partial class BrowserController
             const inView = visible && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
             const playing = !v.paused && !v.ended;
             const hasDuration = isFinite(v.duration) && v.duration > 0;
-            const score = (visible ? 1e9 : 0) + (inView ? 1e8 : 0) + (playing ? 1e7 : 0) +
-              (hasDuration ? 1e6 : 0) + Math.min(r.width * r.height, 999999);
+            // Ưu tiên media đang phát trước: audio của TikTok Photo Mode thường bị ẩn
+            // hoặc không có kích thước, nhưng vẫn là nguồn thời gian cần theo dõi.
+            const score = (playing ? 1e12 : 0) + (hasDuration ? 1e10 : 0) +
+              (inView ? 1e8 : 0) + (visible ? 1e7 : 0) + Math.min(r.width * r.height, 999999);
             if (score > bestScore) { best = v; bestScore = score; }
           }
           return best ? { el: best, score: bestScore } : null;
