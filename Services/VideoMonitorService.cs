@@ -131,6 +131,9 @@ public sealed class VideoMonitorService
     private async Task TickAsync(CancellationToken token)
     {
         // Tiến trình video chỉ được theo dõi khi bật "Tự click Selector khi hết video".
+        if (AutomationPauseGate.IsPaused)
+            return;
+
         if (!autoNextEnabled())
         {
             Publish(null);
@@ -179,6 +182,7 @@ public sealed class VideoMonitorService
         log(ActivityLevel.Process, Localization.T("Video đã hết. Đang bấm Selector để chuyển sang video tiếp theo..."));
 
         bool succeeded = false;
+        await AutomationPauseGate.WaitIfPausedAsync(token);
         await clickGate.WaitAsync(token);
         try
         {
