@@ -568,7 +568,7 @@ internal sealed class InstallerForm : Form
             ?? throw new InvalidOperationException("Windows could not register the uninstall entry.");
 
         key.SetValue("DisplayName", "Seclector-Clicker");
-        key.SetValue("DisplayVersion", "1.1.0");
+        key.SetValue("DisplayVersion", "1.2.0");
         key.SetValue("Publisher", "viethentai");
         key.SetValue("InstallLocation", installDirectory);
         key.SetValue("DisplayIcon", executable);
