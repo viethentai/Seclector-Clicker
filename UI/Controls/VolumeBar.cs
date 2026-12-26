@@ -3,7 +3,7 @@ using AutoClickSelector.UI.Themes;
 namespace AutoClickSelector.UI.Controls;
 
 /// <summary>
-/// Thanh chỉnh âm lượng video (0 đến 100%). Kéo hoặc bấm để đổi; phát sự kiện VolumeRequested khi thả chuột.
+/// Thanh chỉnh âm lượng video (0 đến 100%). Cập nhật ngay khi người dùng kéo hoặc bấm.
 /// </summary>
 public sealed class VolumeBar : Control
 {
@@ -29,7 +29,7 @@ public sealed class VolumeBar : Control
         BackColor = UiTheme.Surface;
     }
 
-    /// <summary>Phát khi người dùng thả chuột sau khi kéo, hoặc khi bấm vào thanh.</summary>
+    /// <summary>Phát ngay khi người dùng bấm hoặc thay đổi mức âm lượng trong lúc kéo.</summary>
     public event Action<double>? VolumeRequested;
 
     public bool Dragging => dragging;
@@ -84,6 +84,7 @@ public sealed class VolumeBar : Control
         dragVolume = ValueAt(e.X);
         Capture = true;
         Invalidate();
+        VolumeRequested?.Invoke(dragVolume);
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
@@ -92,8 +93,13 @@ public sealed class VolumeBar : Control
         if (!dragging)
             return;
 
-        dragVolume = ValueAt(e.X);
+        double nextVolume = ValueAt(e.X);
+        if (Math.Abs(nextVolume - dragVolume) < 0.001)
+            return;
+
+        dragVolume = nextVolume;
         Invalidate();
+        VolumeRequested?.Invoke(dragVolume);
     }
 
     protected override void OnMouseUp(MouseEventArgs e)
@@ -102,10 +108,16 @@ public sealed class VolumeBar : Control
         if (!dragging)
             return;
 
+        double finalVolume = ValueAt(e.X);
+        if (Math.Abs(finalVolume - dragVolume) >= 0.001)
+        {
+            dragVolume = finalVolume;
+            VolumeRequested?.Invoke(dragVolume);
+        }
+
         dragging = false;
         Capture = false;
         volume = dragVolume;
         Invalidate();
-        VolumeRequested?.Invoke(volume);
     }
 }
